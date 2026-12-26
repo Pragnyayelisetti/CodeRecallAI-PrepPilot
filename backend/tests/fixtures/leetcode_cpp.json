@@ -1,0 +1,16 @@
+{
+  "id": "leetcode_cpp_fixture",
+  "user_id": "example",
+  "platform": "leetcode",
+  "problem_id": "sample",
+  "problem_title": "Sample array sum",
+  "problem_url": "https://example.com/sample",
+  "submission_id": "2",
+  "language": "cpp",
+  "verdict": "ACCEPTED",
+  "submitted_at": "2026-01-01T00:00:00Z",
+  "code": "#include <iostream>\nint main(){int x,s=0;while(std::cin>>x)s+=x;std::cout<<s;}",
+  "tags": [
+    "arrays"
+  ]
+}

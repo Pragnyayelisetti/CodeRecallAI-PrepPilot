@@ -1,0 +1,16 @@
+Offline face visibility check
+
+@vladmandic/face-api 1.7.15 (browser bundle and Tiny Face Detector model).
+https://github.com/vladmandic/face-api
+Copyright Vladimir Mandic and original face-api.js contributors including Vincent Mühler. MIT license in LICENSE.txt.
+
+TensorFlow.js and @tensorflow/tfjs-backend-wasm 4.22.0
+https://github.com/tensorflow/tfjs
+Copyright The TensorFlow Authors. Apache License 2.0 in Apache-2.0.txt.
+The browser bundle and three WebAssembly binaries are distributed unmodified.
+
+Identity comparison uses the face-api landmark and recognition models from the same 1.7.15 distribution. Model origin and license information at https://github.com/vladmandic/face-api/tree/master/model
+Object detection uses TensorFlow's COCO SSD Lite MobileNet V2 graph (Apache-2.0.txt).
+https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json
+Silero VAD (MIT, see silero-LICENSE) from https://github.com/snakers4/silero-vad
+Microsoft ONNX Runtime Web 1.22.0 (MIT, see mic-LICENSE) from https://github.com/microsoft/onnxruntime

@@ -1,0 +1,2447 @@
+{
+  "Number Theory|Tile size": {
+    "topic": "Number Theory",
+    "title": "Tile size",
+    "level": "Easy",
+    "algorithm": "Euclidean GCD",
+    "method": "Replacing a pair by the smaller value and the remainder preserves all common divisors. Fold each length into the running divisor.",
+    "cost": "Time O(n log M) · space O(1)",
+    "desc": "Find the greatest side of a square tile that divides every positive length without waste.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Greatest common divisor so far"
+  },
+  "Number Theory|Signal alignment": {
+    "topic": "Number Theory",
+    "title": "Signal alignment",
+    "level": "Easy",
+    "algorithm": "Least common multiple",
+    "method": "The shared factor appears in both periods. Divide the running period by the common divisor before multiplying by the new period.",
+    "cost": "Time O(n log M) · space O(1)",
+    "desc": "All signals start together. For positive periods, return the first positive time all repeat together. Result fits in 32 bits.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "First alignment time"
+  },
+  "Number Theory|Locker keys": {
+    "topic": "Number Theory",
+    "title": "Locker keys",
+    "level": "Easy",
+    "algorithm": "Divisor pairs",
+    "method": "A divisor d pairs with x divided by d. Stop at the square root and count a square root only once.",
+    "cost": "Time O(n sqrt(M)) · space O(1)",
+    "desc": "For each positive number count its positive divisors. Sum the counts. Each value is at most one million.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Divisors counted so far"
+  },
+  "Number Theory|Prime badges": {
+    "topic": "Number Theory",
+    "title": "Prime badges",
+    "level": "Medium",
+    "algorithm": "Sieve of Eratosthenes",
+    "method": "Mark multiples of each unmarked prime. Begin at its square because smaller products already have a smaller prime factor.",
+    "cost": "Time O(M log log M + n) · space O(M)",
+    "desc": "Return the number of prime values in this list, including repeats. Values are in 1 to 100000.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Prime badges seen"
+  },
+  "Number Theory|Factor inventory": {
+    "topic": "Number Theory",
+    "title": "Factor inventory",
+    "level": "Medium",
+    "algorithm": "Smallest prime factor sieve",
+    "method": "Store the first prime to mark each multiple. Repeatedly divide by this smallest factor until only 1 remains.",
+    "cost": "Time O(M log log M + n log M) · space O(M)",
+    "desc": "Add the number of prime factors of each number with multiplicity. For example 12 contributes 3. Values are in 1 to 100000.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Factors extracted"
+  },
+  "Number Theory|Factorial zeros": {
+    "topic": "Number Theory",
+    "title": "Factorial zeros",
+    "level": "Medium",
+    "algorithm": "Legendre formula",
+    "method": "Each trailing zero consumes a two and a five. Fives are scarcer. Multiples of 25 give a second five and powers of 5 continue the pattern.",
+    "cost": "Time O(n log M) · space O(1)",
+    "desc": "For each positive number x, count trailing decimal zeros in x factorial. Sum these counts.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Total trailing zeros"
+  },
+  "Number Theory|Coprime steps": {
+    "topic": "Number Theory",
+    "title": "Coprime steps",
+    "level": "Medium",
+    "algorithm": "Euler totient",
+    "method": "For each distinct prime divisor p, remove one p-th of the surviving count. Divide out repeated copies before proceeding.",
+    "cost": "Time O(n sqrt(M)) · space O(1)",
+    "desc": "For each positive x up to 100000 count integers in 1 through x sharing no factor greater than 1 with x. Sum the counts.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Coprime counts combined"
+  },
+  "Number Theory|Doubling colonies": {
+    "topic": "Number Theory",
+    "title": "Doubling colonies",
+    "level": "Medium",
+    "algorithm": "Binary exponentiation",
+    "method": "Read one exponent bit at a time. Square the multiplier for the next bit, reducing after every product.",
+    "cost": "Time O(n log M) · space O(1)",
+    "desc": "A colony doubles every hour. Add the populations at all listed nonnegative hours modulo 1000003. Each begins at 1.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Running total modulo 1000003"
+  },
+  "Number Theory|Team selections": {
+    "topic": "Number Theory",
+    "title": "Team selections",
+    "level": "Medium",
+    "algorithm": "Pascal triangle",
+    "method": "Each choice either includes the last person or leaves them out. Update the row backwards so the previous row remains available.",
+    "cost": "Time O(M²+n) · space O(M)",
+    "desc": "For each group of x people count ways to choose floor(x/2) people. Add all counts. 1 ≤ x ≤ 30.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Selections counted"
+  },
+  "Number Theory|Multiples grid": {
+    "topic": "Number Theory",
+    "title": "Multiples grid",
+    "level": "Hard",
+    "algorithm": "Divisor summatory function",
+    "method": "For fixed first coordinate i, there are floor(x/i) partners. The quotient stays constant through floor(x/quotient), so jump across that whole block.",
+    "cost": "Time O(n sqrt(M)) · space O(1)",
+    "desc": "For each positive x return the number of pairs of positive integers with product at most x. Add all answers.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Number of pairs accumulated"
+  },
+  "Number Theory|Shared calendars": {
+    "topic": "Number Theory",
+    "title": "Shared calendars",
+    "level": "Hard",
+    "algorithm": "Inclusion and exclusion",
+    "method": "Intersections occur on multiples of the least common multiple. Add odd subsets and subtract even ones to count each day once.",
+    "cost": "Time O(2^n n log M) · space O(1)",
+    "desc": "Periods are between 1 and 30 and n ≤ 12. Count days 1 through 100 on which at least one period divides the day.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Signed union count"
+  },
+  "Number Theory|One removal": {
+    "topic": "Number Theory",
+    "title": "One removal",
+    "level": "Hard",
+    "algorithm": "Prefix and suffix GCD",
+    "method": "A deletion joins a prefix and a suffix. Cache prefix divisors and carry a suffix divisor backwards to test all deletions.",
+    "cost": "Time O(n log M) · space O(n)",
+    "desc": "Remove exactly one value to maximize the GCD of the rest. For a single value return 0. All lengths are positive.",
+    "inputs": [
+      [
+        12,
+        18,
+        30
+      ],
+      [
+        1
+      ],
+      [
+        7,
+        11
+      ],
+      [
+        2,
+        3,
+        4,
+        5
+      ],
+      [
+        8,
+        16,
+        24
+      ],
+      [
+        5,
+        5,
+        5,
+        5
+      ],
+      [
+        10,
+        15
+      ],
+      [
+        6,
+        9,
+        3
+      ]
+    ],
+    "label": "Best divisor after removal"
+  },
+  "Backtracking|Exact snack packs": {
+    "topic": "Backtracking",
+    "title": "Exact snack packs",
+    "level": "Easy",
+    "algorithm": "Subset decision tree",
+    "method": "Each index splits the search into take and skip. Once the target is reached the only valid completion skips all remaining values. Prune branches above 5.",
+    "cost": "Time O(2^n) · space O(n)",
+    "desc": "For n ≤ 18 count subsets of indices adding to 5. All weights are positive.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Successful choices"
+  },
+  "Backtracking|Pairs under budget": {
+    "topic": "Backtracking",
+    "title": "Pairs under budget",
+    "level": "Easy",
+    "algorithm": "Bounded combinations",
+    "method": "A new price x can join each earlier price through 5 minus x. A five-slot count table avoids revisiting pairs.",
+    "cost": "Time O(n) · space O(1)",
+    "desc": "Count unordered pairs of distinct indices whose positive prices total at most 5. Prices are at most 5.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Affordable pairs"
+  },
+  "Backtracking|Distinct subsets": {
+    "topic": "Backtracking",
+    "title": "Distinct subsets",
+    "level": "Medium",
+    "algorithm": "Duplicate pruning",
+    "method": "A value that occurs k times can be used zero through k times. Multiply these choices once per distinct value.",
+    "cost": "Time Expected O(n) · space O(n)",
+    "desc": "Count distinct subsets by value including the empty set, ignoring index order. n ≤ 25.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Distinct choices in this prefix"
+  },
+  "Backtracking|Unique lineups": {
+    "topic": "Backtracking",
+    "title": "Unique lineups",
+    "level": "Medium",
+    "algorithm": "Multiset permutations",
+    "method": "Insert each new symbol in all positions, then divide by the new multiplicity because equal copies are interchangeable.",
+    "cost": "Time Expected O(n) · space O(n)",
+    "desc": "Return the number of distinct arrangements of the given symbols. n ≤ 12.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Unique lineups of this prefix"
+  },
+  "Backtracking|Reusable tokens": {
+    "topic": "Backtracking",
+    "title": "Reusable tokens",
+    "level": "Medium",
+    "algorithm": "Combination sum",
+    "method": "Visit denominations in increasing order. By updating totals forwards the same denomination can be taken again without introducing new orders.",
+    "cost": "Time O(n+49) · space O(1)",
+    "desc": "Choose positive denominations any number of times to sum to 7. Ignore duplicate denominations and count combinations without order.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Ways to build 7 after this denomination"
+  },
+  "Backtracking|Signed totals": {
+    "topic": "Backtracking",
+    "title": "Signed totals",
+    "level": "Medium",
+    "algorithm": "Target sum search",
+    "method": "The remaining sum bounds how far any branch can move. Abandon states where even the best correction cannot reach 2.",
+    "cost": "Time O(2^n) · space O(n)",
+    "desc": "Choose a plus or minus for every positive value. Count assignments summing to 2. n ≤ 18.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Successful sign assignments"
+  },
+  "Backtracking|Mirror cuts": {
+    "topic": "Backtracking",
+    "title": "Mirror cuts",
+    "level": "Medium",
+    "algorithm": "Palindrome partitioning",
+    "method": "Cache palindromic intervals from short to long. A final piece starting at j contributes every valid partition of the prefix before j.",
+    "cost": "Time O(n²) · space O(n²)",
+    "desc": "Count partitions of the nonempty string of integer symbols into palindromic pieces. n ≤ 25.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Partitions of this prefix"
+  },
+  "Backtracking|Bracket choices": {
+    "topic": "Backtracking",
+    "title": "Bracket choices",
+    "level": "Medium",
+    "algorithm": "Generate parentheses",
+    "method": "A closing symbol requires a positive balance. Keep counts for each possible balance after each position. Retain balance zero at the end.",
+    "cost": "Time O(n²) · space O(n)",
+    "desc": "At each of n positions a 1 forces an opening parenthesis, 2 forces a closing one and other values allow either. Count balanced strings. n ≤ 28.",
+    "inputs": [
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        3,
+        2
+      ],
+      [
+        1,
+        2,
+        4,
+        3,
+        2
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Balanced prefixes"
+  },
+  "Backtracking|Reserved squares": {
+    "topic": "Backtracking",
+    "title": "Reserved squares",
+    "level": "Hard",
+    "algorithm": "N queens",
+    "method": "Keep the column last tried in each row. Reject a column or diagonal already occupied. On returning from a child remove its parent queen before trying the next column.",
+    "cost": "Time O(n! n) · space O(n)",
+    "desc": "Place one queen in each row of an n by n board. Zero means a free row, otherwise a[i] is its required one-based column. Count non-attacking layouts. n ≤ 10.",
+    "inputs": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "label": "Solutions found"
+  },
+  "Backtracking|Pin assignments": {
+    "topic": "Backtracking",
+    "title": "Pin assignments",
+    "level": "Hard",
+    "algorithm": "Constraint propagation",
+    "method": "First reject repeated or out-of-range fixed digits. The remaining slots admit exactly the factorial of the number of free digits.",
+    "cost": "Time O(n) · space O(n)",
+    "desc": "Assign a different digit 1 through n to each slot. A nonzero entry fixes that digit. Return the number of valid arrangements for n ≤ 12.",
+    "inputs": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "label": "Ways to arrange the free positions seen"
+  },
+  "Backtracking|Three exam slots": {
+    "topic": "Backtracking",
+    "title": "Three exam slots",
+    "level": "Hard",
+    "algorithm": "Graph coloring",
+    "method": "Try one color at a time for each vertex. Compare only with assigned neighbours, and undo a choice when it cannot be extended.",
+    "cost": "Time O(V 3^V) · space O(V²)",
+    "desc": "Input starts with V ≤ 9 followed by undirected pairs on vertices 0 through V−1, without self loops. Count valid assignments of three labelled slots so neighbours never share a slot.",
+    "inputs": [
+      [
+        3,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        3,
+        0,
+        1,
+        1,
+        2,
+        2,
+        0
+      ],
+      [
+        3,
+        0,
+        1
+      ],
+      [
+        4,
+        0,
+        1,
+        0,
+        2,
+        1,
+        3,
+        2,
+        3
+      ],
+      [
+        4,
+        0,
+        1,
+        0,
+        2,
+        0,
+        3,
+        1,
+        2,
+        1,
+        3,
+        2,
+        3
+      ]
+    ],
+    "label": "Valid schedules found"
+  },
+  "Backtracking|Every stop once": {
+    "topic": "Backtracking",
+    "title": "Every stop once",
+    "level": "Hard",
+    "algorithm": "Hamiltonian paths",
+    "method": "Cache counts by visited mask and endpoint. Appending an unused neighbour increases the mask, so numerical mask order is a valid evaluation order.",
+    "cost": "Time O(2^V V²) · space O(2^V V)",
+    "desc": "Input starts with V ≤ 12 followed by undirected pairs with zero-based vertices. Count paths from 0 that visit every vertex exactly once.",
+    "inputs": [
+      [
+        3,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        3,
+        0,
+        1,
+        1,
+        2,
+        2,
+        0
+      ],
+      [
+        3,
+        0,
+        1
+      ],
+      [
+        4,
+        0,
+        1,
+        0,
+        2,
+        1,
+        3,
+        2,
+        3
+      ],
+      [
+        4,
+        0,
+        1,
+        0,
+        2,
+        0,
+        3,
+        1,
+        2,
+        1,
+        3,
+        2,
+        3
+      ]
+    ],
+    "label": "Full paths by endpoint so far"
+  },
+  "Heaps and Ranges|Priority audit": {
+    "topic": "Heaps and Ranges",
+    "title": "Priority audit",
+    "level": "Easy",
+    "algorithm": "Max heap property",
+    "method": "The parent of index i above zero is floor((i−1)/2). Compare each edge once. Equality is allowed.",
+    "cost": "Time O(n) · space O(1)",
+    "desc": "Consider these entries a binary heap in level order. Count parent-child edges that violate the max heap property.",
+    "inputs": [
+      [
+        5,
+        1,
+        9,
+        4,
+        2,
+        3
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        7
+      ],
+      [
+        3,
+        1,
+        4,
+        1,
+        5,
+        9,
+        2
+      ],
+      [
+        10,
+        3,
+        8,
+        5,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Invalid edges"
+  },
+  "Heaps and Ranges|Record days": {
+    "topic": "Heaps and Ranges",
+    "title": "Record days",
+    "level": "Easy",
+    "algorithm": "Prefix maximum",
+    "method": "Keep a running maximum and count only strict increases. Repeated equal readings do not set new records.",
+    "cost": "Time O(n) · space O(1)",
+    "desc": "How many entries strictly exceed every earlier entry? Include the first day.",
+    "inputs": [
+      [
+        5,
+        1,
+        9,
+        4,
+        2,
+        3
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        7
+      ],
+      [
+        3,
+        1,
+        4,
+        1,
+        5,
+        9,
+        2
+      ],
+      [
+        10,
+        3,
+        8,
+        5,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Records"
+  },
+  "Heaps and Ranges|All window totals": {
+    "topic": "Heaps and Ranges",
+    "title": "All window totals",
+    "level": "Easy",
+    "algorithm": "Contribution counting",
+    "method": "Index i belongs to (i+1) choices of start and (n−i) choices of end. Multiply these counts by its value and add the contribution.",
+    "cost": "Time O(n) · space O(1)",
+    "desc": "Find the sum of the sums of all nonempty contiguous intervals.",
+    "inputs": [
+      [
+        5,
+        1,
+        9,
+        4,
+        2,
+        3
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        7
+      ],
+      [
+        3,
+        1,
+        4,
+        1,
+        5,
+        9,
+        2
+      ],
+      [
+        10,
+        3,
+        8,
+        5,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Contribution total"
+  },
+  "Heaps and Ranges|Rising priorities": {
+    "topic": "Heaps and Ranges",
+    "title": "Rising priorities",
+    "level": "Medium",
+    "algorithm": "Heap insertion",
+    "method": "Append each key and bubble it up until its parent is no larger. Only the ancestor chain can be affected.",
+    "cost": "Time O(n log n) · space O(n)",
+    "desc": "Insert positive values into an empty binary min heap. Return the total number of parent swaps. Do not swap equal keys.",
+    "inputs": [
+      [
+        5,
+        1,
+        9,
+        4,
+        2,
+        3
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        7
+      ],
+      [
+        3,
+        1,
+        4,
+        1,
+        5,
+        9,
+        2
+      ],
+      [
+        10,
+        3,
+        8,
+        5,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Upward swaps"
+  },
+  "Heaps and Ranges|Third place": {
+    "topic": "Heaps and Ranges",
+    "title": "Third place",
+    "level": "Medium",
+    "algorithm": "Top K stream",
+    "method": "Keep a sorted buffer of three winners. Insert the next value by swapping down through at most three slots. A fixed k makes this linear.",
+    "cost": "Time O(n) · space O(1)",
+    "desc": "Add up the third largest value of every prefix of length at least three, counting duplicates. Inputs are positive.",
+    "inputs": [
+      [
+        5,
+        1,
+        9,
+        4,
+        2,
+        3
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        7
+      ],
+      [
+        3,
+        1,
+        4,
+        1,
+        5,
+        9,
+        2
+      ],
+      [
+        10,
+        3,
+        8,
+        5,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Sum of third-place values"
+  },
+  "Heaps and Ranges|Min priority removals": {
+    "topic": "Heaps and Ranges",
+    "title": "Min priority removals",
+    "level": "Medium",
+    "algorithm": "Heap extraction",
+    "method": "Sift internal nodes backwards. For each removal move the final key to the root and push it down until both children are no smaller.",
+    "cost": "Time O(n log n) · space O(1)",
+    "desc": "Build a min heap with bottom-up sift-down. Repeatedly remove the smallest element. Return the sum of the first ceil(n/2) removed values.",
+    "inputs": [
+      [
+        5,
+        1,
+        9,
+        4,
+        2,
+        3
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        7
+      ],
+      [
+        3,
+        1,
+        4,
+        1,
+        5,
+        9,
+        2
+      ],
+      [
+        10,
+        3,
+        8,
+        5,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Sum extracted"
+  },
+  "Heaps and Ranges|Reward overlap": {
+    "topic": "Heaps and Ranges",
+    "title": "Reward overlap",
+    "level": "Medium",
+    "algorithm": "Difference sweep",
+    "method": "Treat each addition as two difference events. An online Fenwick prefix sum gives the active total at each i. Here a sweep is even simpler because query indices increase by one.",
+    "cost": "Time O(n) · space O(n)",
+    "desc": "For each i add one to every index from i to min(n−1,i+a[i]). After each update query index i. Return the sum of query answers. Values are nonnegative.",
+    "inputs": [
+      [
+        5,
+        1,
+        9,
+        4,
+        2,
+        3
+      ],
+      [
+        1
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        7,
+        7,
+        7,
+        7
+      ],
+      [
+        3,
+        1,
+        4,
+        1,
+        5,
+        9,
+        2
+      ],
+      [
+        10,
+        3,
+        8,
+        5,
+        1
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        3,
+        4,
+        5,
+        2,
+        1
+      ]
+    ],
+    "label": "Total rewards collected"
+  },
+  "Heaps and Ranges|Audit windows": {
+    "topic": "Heaps and Ranges",
+    "title": "Audit windows",
+    "level": "Medium",
+    "algorithm": "Static range sums",
+    "method": "Prepend a zero to cumulative sums. The interval L through R equals the prefix at R+1 minus the prefix at L.",
+    "cost": "Time O(m+q) · space O(m)",
+    "desc": "Read m, then m positive values, then inclusive zero-based L,R pairs. Sum all queried interval sums.",
+    "inputs": [
+      [
+        5,
+        6,
+        2,
+        7,
+        4,
+        3,
+        0,
+        2,
+        1,
+        4,
+        3,
+        3
+      ],
+      [
+        1,
+        4,
+        0,
+        0
+      ],
+      [
+        4,
+        1,
+        2,
+        3,
+        4,
+        0,
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        5,
+        5,
+        5,
+        1,
+        1,
+        0,
+        2
+      ],
+      [
+        3,
+        7,
+        2,
+        9,
+        0,
+        1,
+        2,
+        2,
+        0,
+        2
+      ],
+      [
+        4,
+        3,
+        4,
+        3,
+        2,
+        0,
+        2,
+        2,
+        3
+      ]
+    ],
+    "label": "Total of queries"
+  },
+  "Heaps and Ranges|Static range minimum": {
+    "topic": "Heaps and Ranges",
+    "title": "Static range minimum",
+    "level": "Hard",
+    "algorithm": "Sparse table",
+    "method": "Store minima of power-of-two blocks. The two longest fitting blocks cover the interval. Overlap does not change a minimum.",
+    "cost": "Time O(m log m + q) · space O(m log m)",
+    "desc": "Read m, then m positive values, then inclusive zero-based L,R pairs. Sum all queried minimum values.",
+    "inputs": [
+      [
+        5,
+        6,
+        2,
+        7,
+        4,
+        3,
+        0,
+        2,
+        1,
+        4,
+        3,
+        3
+      ],
+      [
+        1,
+        4,
+        0,
+        0
+      ],
+      [
+        4,
+        1,
+        2,
+        3,
+        4,
+        0,
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        5,
+        5,
+        5,
+        1,
+        1,
+        0,
+        2
+      ],
+      [
+        3,
+        7,
+        2,
+        9,
+        0,
+        1,
+        2,
+        2,
+        0,
+        2
+      ],
+      [
+        4,
+        3,
+        4,
+        3,
+        2,
+        0,
+        2,
+        2,
+        3
+      ]
+    ],
+    "label": "Sum of range minima"
+  },
+  "Heaps and Ranges|Block peaks": {
+    "topic": "Heaps and Ranges",
+    "title": "Block peaks",
+    "level": "Hard",
+    "algorithm": "Square root decomposition",
+    "method": "Store a maximum per block. Consume individual items until aligned, skip complete blocks, then scan the final partial block.",
+    "cost": "Time O(m+q sqrt(m)) · space O(sqrt(m))",
+    "desc": "Read m, then m positive values, then inclusive zero-based L,R pairs. Use square root blocks to sum all queried maxima.",
+    "inputs": [
+      [
+        5,
+        6,
+        2,
+        7,
+        4,
+        3,
+        0,
+        2,
+        1,
+        4,
+        3,
+        3
+      ],
+      [
+        1,
+        4,
+        0,
+        0
+      ],
+      [
+        4,
+        1,
+        2,
+        3,
+        4,
+        0,
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        5,
+        5,
+        5,
+        1,
+        1,
+        0,
+        2
+      ],
+      [
+        3,
+        7,
+        2,
+        9,
+        0,
+        1,
+        2,
+        2,
+        0,
+        2
+      ],
+      [
+        4,
+        3,
+        4,
+        3,
+        2,
+        0,
+        2,
+        2,
+        3
+      ]
+    ],
+    "label": "Sum of range maxima"
+  },
+  "Heaps and Ranges|Unique customers": {
+    "topic": "Heaps and Ranges",
+    "title": "Unique customers",
+    "level": "Hard",
+    "algorithm": "Offline distinct queries",
+    "method": "Bucket queries by right edge. Keep a single Fenwick mark at each value’s latest position. The difference of two prefix counts is the distinct count.",
+    "cost": "Time Expected O((m+q) log m) · space O(m+q)",
+    "desc": "Read m, then m positive values, then inclusive zero-based L,R pairs. Add the number of distinct values in each range.",
+    "inputs": [
+      [
+        5,
+        6,
+        2,
+        7,
+        4,
+        3,
+        0,
+        2,
+        1,
+        4,
+        3,
+        3
+      ],
+      [
+        1,
+        4,
+        0,
+        0
+      ],
+      [
+        4,
+        1,
+        2,
+        3,
+        4,
+        0,
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        5,
+        5,
+        5,
+        1,
+        1,
+        0,
+        2
+      ],
+      [
+        3,
+        7,
+        2,
+        9,
+        0,
+        1,
+        2,
+        2,
+        0,
+        2
+      ],
+      [
+        4,
+        3,
+        4,
+        3,
+        2,
+        0,
+        2,
+        2,
+        3
+      ]
+    ],
+    "label": "Distinct counts for completed queries"
+  },
+  "Heaps and Ranges|Parity signatures": {
+    "topic": "Heaps and Ranges",
+    "title": "Parity signatures",
+    "level": "Hard",
+    "algorithm": "Range XOR",
+    "method": "A prefix XOR cancels itself. Combine the prefix up to R with the prefix before L to isolate an interval.",
+    "cost": "Time O(m+q) · space O(m)",
+    "desc": "Read m, then m nonnegative values, then inclusive zero-based L,R pairs. Add the bitwise XOR values of the queried intervals.",
+    "inputs": [
+      [
+        5,
+        6,
+        2,
+        7,
+        4,
+        3,
+        0,
+        2,
+        1,
+        4,
+        3,
+        3
+      ],
+      [
+        1,
+        4,
+        0,
+        0
+      ],
+      [
+        4,
+        1,
+        2,
+        3,
+        4,
+        0,
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        5,
+        5,
+        5,
+        1,
+        1,
+        0,
+        2
+      ],
+      [
+        3,
+        7,
+        2,
+        9,
+        0,
+        1,
+        2,
+        2,
+        0,
+        2
+      ],
+      [
+        4,
+        3,
+        4,
+        3,
+        2,
+        0,
+        2,
+        2,
+        3
+      ]
+    ],
+    "label": "Combined signatures"
+  },
+  "Graphs|Network throughput": {
+    "topic": "Graphs",
+    "title": "Network throughput",
+    "level": "Hard",
+    "algorithm": "Edmonds Karp maximum flow",
+    "method": "A BFS finds a shortest augmenting path in the residual graph. Push its bottleneck, adding reverse capacity so future paths can reroute earlier flow. Stop when the sink is unreachable.",
+    "cost": "Time O(V² E²) with matrix scans · space O(V²)",
+    "desc": "Input starts with V between 2 and 40 followed by directed u,v,capacity triples on vertices 0 through V−1. Find maximum flow from 0 to V−1. Capacities are nonnegative.",
+    "inputs": [
+      [
+        4,
+        0,
+        1,
+        3,
+        0,
+        2,
+        2,
+        1,
+        2,
+        1,
+        1,
+        3,
+        2,
+        2,
+        3,
+        3
+      ],
+      [
+        2,
+        0,
+        1,
+        4
+      ],
+      [
+        3,
+        0,
+        1,
+        7
+      ],
+      [
+        3,
+        0,
+        1,
+        2,
+        1,
+        2,
+        1
+      ],
+      [
+        2,
+        0,
+        1,
+        1,
+        0,
+        1,
+        2
+      ],
+      [
+        4,
+        0,
+        1,
+        9,
+        1,
+        2,
+        4,
+        2,
+        3,
+        5
+      ]
+    ],
+    "label": "Total flow after augmentation"
+  },
+  "Graphs|Round trip": {
+    "topic": "Graphs",
+    "title": "Round trip",
+    "level": "Medium",
+    "algorithm": "Euler circuit criterion",
+    "method": "Every entrance requires an exit so each degree must be even. Check that all vertices touching an edge are reachable from the same start.",
+    "cost": "Time O(V+E) · space O(V+E)",
+    "desc": "Read V and then undirected pairs on vertices 0 through V−1. Return 1 if a closed route uses each edge once and 0 otherwise. Ignore isolated vertices. The empty route is valid.",
+    "inputs": [
+      [
+        3,
+        0,
+        1,
+        1,
+        2,
+        2,
+        0
+      ],
+      [
+        3,
+        0,
+        1,
+        1,
+        2
+      ],
+      [
+        4,
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        2,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        1
+      ],
+      [
+        3,
+        0,
+        1,
+        0,
+        2
+      ],
+      [
+        4,
+        0,
+        1,
+        1,
+        0,
+        2,
+        3,
+        3,
+        2
+      ]
+    ],
+    "label": "Vertices visited"
+  },
+  "Graphs|Mentor allocation": {
+    "topic": "Graphs",
+    "title": "Mentor allocation",
+    "level": "Hard",
+    "algorithm": "Bipartite matching",
+    "method": "For each free mentor search alternating matched and unmatched edges. When a free student is reached, reverse the whole path to raise the matching size by one.",
+    "cost": "Time O(m³) · space O(m²)",
+    "desc": "Read m, then zero-based mentor,student pairs between two groups of m people each. Each person can join at most one pair. Find the most pairs. m ≤ 100.",
+    "inputs": [
+      [
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2
+      ],
+      [
+        3,
+        0,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0
+      ]
+    ],
+    "label": "Matched pairs"
+  },
+  "Dynamic Programming|Delivery tour": {
+    "topic": "Dynamic Programming",
+    "title": "Delivery tour",
+    "level": "Hard",
+    "algorithm": "Held Karp travelling salesman",
+    "method": "Keep minimum cost by visited mask and last stop. Only extend to unvisited stops. Once all bits are set add the return edge to zero.",
+    "cost": "Time O(m² 2^m) · space O(m 2^m)",
+    "desc": "Read m ≤ 12 then an m by m cost matrix in row-major order. Costs are nonnegative and diagonal entries zero. Start at 0, visit every other stop once and return to 0. Minimize total cost.",
+    "inputs": [
+      [
+        3,
+        0,
+        4,
+        2,
+        3,
+        0,
+        5,
+        1,
+        2,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        3,
+        4,
+        0
+      ],
+      [
+        3,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      [
+        4,
+        0,
+        1,
+        5,
+        1,
+        1,
+        0,
+        1,
+        6,
+        6,
+        1,
+        0,
+        1,
+        1,
+        5,
+        1,
+        0
+      ]
+    ],
+    "label": "Cheapest complete tour so far"
+  },
+  "Dynamic Programming|Durability lab": {
+    "topic": "Dynamic Programming",
+    "title": "Durability lab",
+    "level": "Hard",
+    "algorithm": "Egg dropping",
+    "method": "After one drop the lower region can use one fewer egg and the upper region keeps all eggs. Update backwards to count how many floors each budget can resolve.",
+    "cost": "Time O(eggs × drops) · space O(eggs)",
+    "desc": "The two values are eggs and floors. Eggs are identical, break at or above one unknown threshold, and can be reused if intact. Find the worst-case minimum drops to identify how many floors are safe. 1 to 15 eggs and 0 to 10000 floors.",
+    "inputs": [
+      [
+        2,
+        10
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        3,
+        14
+      ],
+      [
+        2,
+        100
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        4,
+        100
+      ]
+    ],
+    "label": "Floors covered after this drop budget"
+  },
+  "Dynamic Programming|Mirror subsequence": {
+    "topic": "Dynamic Programming",
+    "title": "Mirror subsequence",
+    "level": "Medium",
+    "algorithm": "Longest palindromic subsequence",
+    "method": "If endpoints agree extend the inner palindrome by two. Otherwise drop one endpoint and keep the better result. Preserve the old diagonal while overwriting a row.",
+    "cost": "Time O(n²) · space O(n)",
+    "desc": "Each value is a symbol. Find the longest palindromic subsequence length. Skipping symbols is allowed.",
+    "inputs": [
+      [
+        2,
+        3,
+        1,
+        4,
+        2
+      ],
+      [
+        1
+      ],
+      [
+        1,
+        3,
+        1
+      ],
+      [
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        1,
+        2,
+        3,
+        4
+      ],
+      [
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      [
+        4,
+        3,
+        6,
+        3,
+        2,
+        5
+      ]
+    ],
+    "label": "Best palindrome starting at or after this index"
+  }
+}

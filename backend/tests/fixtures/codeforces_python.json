@@ -1,0 +1,16 @@
+{
+  "id": "codeforces_python_fixture",
+  "user_id": "example",
+  "platform": "codeforces",
+  "problem_id": "sample",
+  "problem_title": "Sample array sum",
+  "problem_url": "https://example.com/sample",
+  "submission_id": "1",
+  "language": "python",
+  "verdict": "ACCEPTED",
+  "submitted_at": "2026-01-01T00:00:00Z",
+  "code": "print(sum(map(int,input().split())))",
+  "tags": [
+    "arrays"
+  ]
+}

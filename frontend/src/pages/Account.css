@@ -1,0 +1,251 @@
+.rc.accounts {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.rc.accounts form {
+  width: min(100%, 440px);
+  gap: 17px;
+  min-width: 0;
+}
+.rc.accounts section {
+  padding: 32px clamp(24px, 4.5vw, 78px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.rc.accounts .pitch {
+  margin-bottom: 235px;
+}
+.rc.accounts h1 {
+  font-size: clamp(44px, 4.6vw, 76px);
+}
+.rc.accounts h2 {
+  font-size: clamp(25px, 2.3vw, 33px);
+  letter-spacing: -0.05em;
+}
+.accounts .accountHeading p {
+  margin: 7px 0 2px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.accounts .accountTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  border-radius: 13px;
+  background: #edf3ef;
+  padding: 5px;
+  margin-bottom: 10px;
+}
+.accounts .accountTabs button {
+  height: 39px;
+  border-radius: 9px;
+  font-size: 14px;
+  color: #556a62;
+}
+.accounts .accountTabs [aria-pressed='true'] {
+  color: #125641;
+  background: white;
+  box-shadow: 0 1px 5px #092d1b24;
+}
+.accounts .accountTabs button:hover {
+  color: var(--green);
+}
+.accounts .accountColumns {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr;
+  gap: 14px;
+}
+.rc.accounts input:not(.otp),
+.rc.accounts select {
+  padding: 11px 13px;
+  height: 46px;
+}
+.rc.accounts .emailField input {
+  padding-left: 44px;
+}
+.rc.accounts .emailField svg {
+  top: 14px;
+}
+.accounts .pwdBox {
+  position: relative;
+}
+.rc.accounts .pwdBox input {
+  padding-right: 46px;
+}
+.accounts .reveal {
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  width: 39px;
+  height: 40px;
+  color: #617a71;
+}
+.accounts .passwordHelp {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  display: grid;
+  gap: 3px;
+  margin: 7px 0;
+}
+.accounts .passwordHint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #5c6d68;
+  margin-top: -10px;
+}
+.accounts .passwordHint.good {
+  color: var(--green);
+}
+.rc label.accountCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 620;
+  cursor: pointer;
+  line-height: 1.55;
+}
+.rc label.accountCheck input[type='checkbox'] {
+  margin: 2px 0 0;
+  flex: 0 0 17px;
+  height: 17px;
+  width: 17px;
+  accent-color: #12634e;
+  padding: 0;
+  cursor: pointer;
+}
+.rc label.accountCheck input:focus-visible {
+  outline: 2px solid #82c5b1;
+  outline-offset: 3px;
+}
+.accounts .signupPath {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-weight: 800;
+  font-size: 12px;
+}
+.accounts .signupPath span {
+  margin-right: 9px;
+}
+.accounts .signupPath i {
+  flex: 1;
+  border-radius: 6px;
+  background: #e5eee9;
+  height: 4px;
+}
+.accounts .signupPath .filled {
+  background: #247960;
+}
+.accounts .trackRow {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+.accounts .handlesHeading {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 5px;
+}
+.accounts .handlesHeading h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+}
+.accounts .handlesHeading p {
+  font-size: 13px;
+  margin-bottom: 0;
+}
+.accounts .handleRow {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  align-items: center;
+}
+.accounts .handleRow input {
+  margin: 0;
+}
+.accounts .handleRow input:read-only {
+  background: var(--paper);
+  color: var(--muted);
+}
+.accounts .mailChoice {
+  padding: 15px 17px;
+  background: #eff7f2;
+  border: 1px solid #d9e8de;
+  border-radius: 13px;
+}
+.accounts .termsText h3 {
+  font-size: 16px;
+}
+.accounts .termsText p,
+.accounts .mailChoice p {
+  font-size: 13px;
+  color: #465d55;
+  line-height: 1.58;
+  margin: 7px 0 0;
+}
+.accounts .mailChoice p {
+  margin-left: 27px;
+  font-size: 12px;
+}
+@media (max-width: 980px) {
+  .rc.accounts {
+    grid-template-columns: 0.83fr 1.18fr;
+  }
+  .rc.accounts section {
+    padding: 25px;
+  }
+  .rc.accounts h1 {
+    font-size: 38px;
+  }
+}
+@media (max-width: 750px) {
+  .rc.accounts .poster {
+    padding: 20px 24px;
+    height: 165px;
+  }
+  .rc.accounts .pitch {
+    margin: 18px 0;
+  }
+  .rc.accounts .summit {
+    width: 55%;
+    min-width: 250px;
+  }
+  .rc.accounts h1 {
+    font-size: 29px;
+  }
+  .rc.accounts section {
+    padding: 26px 22px 40px;
+  }
+  .rc.accounts form {
+    gap: 15px;
+  }
+  .accounts .accountTabs {
+    margin-bottom: 4px;
+  }
+  .accounts .handleRow {
+    grid-template-columns: 90px 1fr;
+  }
+  .accounts .accountColumns {
+    grid-template-columns: 1fr 1.2fr;
+    gap: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .accounts .accountColumns {
+    grid-template-columns: 1fr;
+  }
+  .rc.accounts .summit {
+    min-width: 195px;
+  }
+  .rc.accounts section {
+    padding: 22px 16px;
+  }
+  .rc.accounts .mailChoice p {
+    margin-left: 0;
+  }
+}
