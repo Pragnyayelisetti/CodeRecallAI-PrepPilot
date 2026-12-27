@@ -16,7 +16,16 @@ from app.models.user import User
 from app.models.submission import SubmissionRecord as Submission
 from app.models.profile import PlatformProfile
 from app.models.source_code import SubmissionSourceCode
-from .store import Preferences, Activity, Session, Event, Challenge, RoundGuard, now
+from .store import (
+    PracticeProblem,
+    Preferences,
+    Activity,
+    Session,
+    Event,
+    Challenge,
+    RoundGuard,
+    now,
+)
 
 
 class Current(BaseModel):
@@ -117,6 +126,7 @@ def erase_account(
         RoundGuard.session_id.in_(db.query(Session.id).filter_by(user_id=uid))
     ).delete(synchronize_session=False)
     for table in (
+        PracticeProblem,
         SubmissionSourceCode,
         Submission,
         PlatformProfile,

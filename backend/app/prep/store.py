@@ -104,3 +104,15 @@ class RoundGuard(Base):
     paused = Column(Integer, default=0, nullable=False)
     version = Column(Integer, default=1, nullable=False)
     __mapper_args__ = {"version_id_col": version}
+
+
+class PracticeProblem(Base):
+    """Private exercises are separate from verified submission statistics."""
+
+    __tablename__ = "prep_private_problems"
+    id = Column(String, primary_key=True, default=uid)
+    user_id = owner()
+    created = Column(Integer, default=now)
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=False)
+    cases = Column(JSON, nullable=False)

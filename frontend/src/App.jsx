@@ -16,6 +16,8 @@ import {
   ChartColumn,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   Flame,
   Settings2,
@@ -45,6 +47,7 @@ import './prep/style.css'
 import './Studio.css'
 import Account from './prep/Account'
 import './Practice.css'
+import './Learning.css'
 
 const pages = {
   account: ['My profile', UserRound, Account],
@@ -59,8 +62,8 @@ const pages = {
   profiles: ['Coding profiles', UserRound, MyProfilesPage],
   history: ['Statistics', ChartColumn, DashboardPage],
   submissions: ['Submissions', Database, SubmissionsPage],
-  chat: ['Knowledge chat', MessagesSquare, ChatPage],
-  search: ['Semantic search', Search, SearchPage],
+  chat: ['Ask my coach', MessagesSquare, ChatPage],
+  search: ['Find my code', Search, SearchPage],
   friends: ['Public profiles', Users, PublicProfilesPage],
   goals: ['My goals', Settings2, Goals],
 }
@@ -87,6 +90,54 @@ function Shell() {
     [notice, toast] = useState(''),
     [open, menu] = useState(false),
     [locked, lock] = useState(false)
+  const navKey = user.id + '|sidebar'
+  const [small, setSmall] = useState(
+    () => matchMedia('(max-width: 960px)').matches,
+  )
+  const [fold, collapse] = useState(() => {
+    try {
+      return localStorage.getItem(navKey) === 'closed'
+    } catch {
+      return false
+    }
+  })
+  const toggleRef = useRef(),
+    closeRef = useRef()
+  useEffect(() => {
+    const media = matchMedia('(max-width: 960px)')
+    const resize = () => {
+      setSmall(media.matches)
+      menu(false)
+    }
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+  useEffect(() => {
+    try {
+      localStorage.setItem(navKey, fold ? 'closed' : 'open')
+    } catch {}
+  }, [fold, navKey])
+  useEffect(() => {
+    if (locked) return
+    const handle = (e) => {
+      if (e.key === 'Escape' && open) {
+        menu(false)
+        requestAnimationFrame(() => toggleRef.current?.focus())
+      }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === 'b' &&
+        !e.target.closest('textarea,input,select,[contenteditable]')
+      ) {
+        e.preventDefault()
+        if (small) menu((x) => !x)
+        else collapse((x) => !x)
+      }
+    }
+    document.addEventListener('keydown', handle)
+    if (open) closeRef.current?.focus()
+    return () => document.removeEventListener('keydown', handle)
+  }, [open, small, locked])
   const first = useRef(true),
     timer = useRef(0)
   const notify = useCallback((t) => {
@@ -200,15 +251,31 @@ function Shell() {
     <Prep.Provider
       value={{ user, data, go, item, refresh, notify, lock, scan }}
     >
-      <div className={'shell ' + (locked ? 'locked' : '')}>
+      <div
+        className={
+          'shell ' +
+          (locked
+            ? 'locked'
+            : (fold ? 'folded ' : '') + (page === 'chat' ? 'coaching' : ''))
+        }
+      >
         {!locked && (
           <>
-            <aside className={'rc rail ' + (open ? 'open' : '')}>
+            <aside
+              id="app-menu"
+              aria-label="Main navigation"
+              inert={small ? !open : fold}
+              className={'rc rail ' + (open ? 'open' : '')}
+            >
               <div className="between">
                 <Brand />
                 <button
+                  ref={closeRef}
                   className="mobile"
-                  onClick={() => menu(false)}
+                  onClick={() => {
+                    menu(false)
+                    requestAnimationFrame(() => toggleRef.current?.focus())
+                  }}
                   aria-label="Close menu"
                 >
                   <X />
@@ -258,16 +325,32 @@ function Shell() {
             {open && <div className="shade" onClick={() => menu(false)} />}
           </>
         )}
-        <div className="body">
+        <div className="body" inert={open && !locked}>
           {!locked && (
             <header className="rc top">
               <div className="row">
                 <button
-                  className="mobile"
-                  onClick={() => menu(true)}
-                  aria-label="Menu"
+                  ref={toggleRef}
+                  className="navSwitch"
+                  aria-controls="app-menu"
+                  aria-expanded={small ? open : !fold}
+                  title={
+                    small
+                      ? 'Menu'
+                      : (fold ? 'Show sidebar' : 'Hide sidebar') + ' (Ctrl+B)'
+                  }
+                  onClick={() => (small ? menu(true) : collapse((x) => !x))}
+                  aria-label={
+                    small ? 'Menu' : fold ? 'Show sidebar' : 'Hide sidebar'
+                  }
                 >
-                  <Menu />
+                  {small ? (
+                    <Menu size={20} />
+                  ) : fold ? (
+                    <PanelLeftOpen size={20} />
+                  ) : (
+                    <PanelLeftClose size={20} />
+                  )}
                 </button>
                 <span className="location">
                   {groups.find(([, ids]) => ids.includes(page))?.[0] ||

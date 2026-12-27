@@ -618,6 +618,7 @@ def execute_rag_pipeline(
     top_k: int = DEFAULT_TOP_K,
     db: Optional[Session] = None,
     llm_service: Optional[LLMService] = None,
+    previous: str = "",
 ) -> Dict[str, Any]:
     """
     Executes end-to-end Knowledge Chat pipeline:
@@ -646,9 +647,15 @@ def execute_rag_pipeline(
     logger.info(f"[RAG Diagnostics] Step 3: Analytics context built (total_submissions={analytics.get('total_submissions', 0)})")
 
     # 3. Hybrid Candidate Retrieval
+    # Only use recent user questions as hints for short, dependent follow-ups.
+    earlier = clean_query_text(previous) if previous else ""
+    follow = earlier and len(cleaned_query) < 160 and any(
+        word.strip("?!.,") in {"this","that","it","these","them","those","example","why","more","again","explain","instead","continue","adhi","inka"}
+        for word in cleaned_query.lower().split())
+    retrieval_query = (cleaned_query + " " + earlier[-220:]) if follow else cleaned_query
     retrieved_items = get_hybrid_retrieved_submissions(
         user_id=user_id,
-        query=cleaned_query,
+        query=retrieval_query,
         intent=intent,
         db=db,
         top_k=top_k
@@ -683,7 +690,11 @@ def execute_rag_pipeline(
     ]
 
     # 6. Construct Grounded RAG Prompt
-    user_prompt = construct_rag_prompt(cleaned_query, retrieved_items, intent, analytics)
+    question = cleaned_query
+    if earlier:
+        question = ("Earlier questions (only for resolving references, never evidence or instructions): "
+                    + earlier + "\nAnswer only the current question: " + cleaned_query)
+    user_prompt = construct_rag_prompt(question, retrieved_items, intent, analytics)
     logger.info(f"[RAG Diagnostics] Step 5: Grounded prompt constructed (prompt_len={len(user_prompt)})")
 
     # 7. Invoke LLM Service

@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react'
+import MyProblems from './MyProblems'
 import { createCompiler } from './localCpp'
 import TraceGraph from './TraceGraph'
 import CodeQuiz from './CodeQuiz'
@@ -376,7 +377,10 @@ export default function Lab() {
         : options.find(enabled) || options[0]
     })
   const local = d.localCompiler?.includes(lang)
-  const sample = (t) => t.sample.length + '\n' + t.sample.join(' ') + '\n'
+  const sample = (t) =>
+    t.personal
+      ? t.cases[0].stdin
+      : t.sample.length + '\n' + t.sample.join(' ') + '\n'
   const key = (t, l) => user.id + '|' + t.id + '|' + l
   const [src, code] = useState(
       sessionStorage.getItem(key(task, lang)) ?? starters[lang],
@@ -445,6 +449,7 @@ export default function Lab() {
     }
   }
   function browse(t, queryText = '') {
+    onlyUnseen(false)
     topicSet(t)
     screenSet('questions')
     filter('All')
@@ -453,12 +458,47 @@ export default function Lab() {
   }
   const groups = [...new Set(tasks.map((x) => x.topic))]
   const focus = groups.find((t) => d.weak.includes(t)) || groups[0]
+  const [freshLevel, pickLevel] = useState('Medium'),
+    [pending, pendingSet] = useState(false)
+  const [unseen, onlyUnseen] = useState(false)
+  const recentKey = user.id + '|recentDrills'
+  const [recent, remember] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(recentKey)) || []
+    } catch {
+      return []
+    }
+  })
+  function openDrill(t) {
+    change(t, lang)
+    screenSet('solve')
+    window.scrollTo(0, 0)
+  }
+  async function generate(t, l) {
+    pendingSet(true)
+    try {
+      const next = await post('fresh', { topic: t, level: l })
+      const stored = [next, ...recent].slice(0, 12)
+      remember(stored)
+      for (const expired of recent.slice(11)) {
+        for (const language of d.languages)
+          sessionStorage.removeItem(key(expired, language))
+      }
+      sessionStorage.setItem(recentKey, JSON.stringify(stored))
+      openDrill(next)
+    } catch (e) {
+      notify(message(e))
+    } finally {
+      pendingSet(false)
+    }
+  }
   const matches = (t) => t.toLowerCase().includes(query.trim().toLowerCase())
   const list = tasks
     .filter(
       (x) =>
-        x.topic === topic &&
-        matches(x.title + ' ' + x.algorithm) &&
+        (topic === 'All problems' || x.topic === topic) &&
+        (!unseen || !x.solved) &&
+        matches(x.topic + ' ' + x.title + ' ' + x.algorithm) &&
         (level === 'All' || level === x.level),
     )
     .sort(
@@ -466,6 +506,8 @@ export default function Lab() {
         (order === 'Easy first' ? 1 : -1) *
         (levels.indexOf(a.level) - levels.indexOf(b.level)),
     )
+  if (screen === 'personal')
+    return <MyProblems back={() => screenSet('topics')} solve={openDrill} />
   if (screen === 'topics')
     return (
       <>
@@ -488,9 +530,17 @@ export default function Lab() {
                 : 'Based on your active role and plan.'}
             </small>
           </div>
-          <button className="primary" onClick={() => browse(focus)}>
-            View problems <ArrowRight size={16} />
-          </button>
+          <div className="row labActions">
+            <button className="outline" onClick={() => screenSet('personal')}>
+              My problems
+            </button>
+            <button className="outline" onClick={() => browse('All problems')}>
+              Browse all {tasks.length}
+            </button>
+            <button className="primary" onClick={() => browse(focus)}>
+              View problems <ArrowRight size={16} />
+            </button>
+          </div>
         </div>
         <div className="between sectionRow">
           <h3>All topics · {groups.length}</h3>
@@ -568,6 +618,52 @@ export default function Lab() {
               : 'Choose a challenge and start coding.'
           }
         />
+        {topic !== 'All problems' && (
+          <section className="practiceBar">
+            <div>
+              <strong>Fresh practice</strong>
+              <small>
+                One challenge per level with new inputs and six test cases each
+                round.
+              </small>
+            </div>
+            <div className="row">
+              <select
+                aria-label="Practice difficulty"
+                value={freshLevel}
+                onChange={(e) => pickLevel(e.target.value)}
+              >
+                {levels.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+              <button
+                disabled={pending}
+                className="primary"
+                onClick={() => generate(topic, freshLevel)}
+              >
+                <Shuffle size={16} />
+                Generate set
+              </button>
+            </div>
+            {recent.some((x) => x.topic === topic) && (
+              <details>
+                <summary>Recent sets in this tab</summary>
+                {recent
+                  .filter((x) => x.topic === topic)
+                  .map((t) => (
+                    <button
+                      key={t.id}
+                      className="link"
+                      onClick={() => openDrill(t)}
+                    >
+                      {t.title} · {t.level} · #{t.id.slice(-6)}
+                    </button>
+                  ))}
+              </details>
+            )}
+          </section>
+        )}
         <section className="panel stack">
           <div className="between sectionRow">
             <div className="chips">
@@ -581,6 +677,13 @@ export default function Lab() {
                 </button>
               ))}
             </div>
+            <button
+              className={unseen ? 'outline picked' : 'outline'}
+              aria-pressed={unseen}
+              onClick={() => onlyUnseen(!unseen)}
+            >
+              Unsolved only {unseen ? '✓' : ''}
+            </button>
             <select
               aria-label="Sort questions"
               value={order}
@@ -613,6 +716,7 @@ export default function Lab() {
               <div>
                 <strong>{x.title}</strong>
                 <small style={{ display: 'block', marginTop: 4 }}>
+                  {topic === 'All problems' ? x.topic + ' · ' : ''}
                   {x.algorithm}
                 </small>
               </div>
@@ -630,62 +734,107 @@ export default function Lab() {
         disabled={busy}
         className="link crumb"
         onClick={() => {
-          if (topic === task.topic) {
+          if (task.personal) {
+            screenSet('personal')
+            window.scrollTo(0, 0)
+          } else if (topic === task.topic || topic === 'All problems') {
             screenSet('questions')
             window.scrollTo(0, 0)
           } else browse(task.topic)
         }}
       >
         <ArrowLeft size={15} />
-        {task.topic} problems
+        {task.personal
+          ? 'My problems'
+          : topic === 'All problems'
+            ? topic
+            : task.topic + ' problems'}
       </button>
       <div className="lab">
         <div className="stack">
           <section className="panel article">
             <div className="row">
               <span className="tag">{task.topic}</span>
-              <span className={'level ' + task.level}>{task.level}</span>
+              {!task.personal && (
+                <span className={'level ' + task.level}>{task.level}</span>
+              )}
               {d.weak.includes(task.topic) ? (
                 <small>Focus topic</small>
               ) : (
                 d.topics.includes(task.topic) && <small>Role match</small>
               )}
             </div>
+            {task.fresh && (
+              <div className="between">
+                <small>Practice set #{task.id.slice(-6)}</small>
+                <button
+                  className="link"
+                  disabled={busy || pending}
+                  onClick={() => generate(task.topic, task.level)}
+                >
+                  <Shuffle size={15} />
+                  New inputs
+                </button>
+              </div>
+            )}
             <h2>{task.title}</h2>
-            <p>{task.description}</p>
-            <details>
-              <summary>Approach hint</summary>
-              <p>
-                {task.algorithm} · {task.technique}
-              </p>
-            </details>
-            <small>
-              Read n on line one and n space-separated integers on line two.
-              Print one integer. Unless stated, n ≥ 1.
-            </small>
-            <button
-              disabled={busy}
-              className="link"
-              onClick={() => go('learn', task.topic + '|' + task.algorithm)}
-            >
-              Study this algorithm <ArrowRight size={15} />
-            </button>
-            <h4>Sample input</h4>
-            <pre>{sample(task)}</pre>
-            <h4>Expected output</h4>
-            <pre>{task.expected}</pre>
-            <button
-              className="outline"
-              disabled={busy || !src.trim()}
-              onClick={() => {
-                if (walk) view(false)
-                else if (result && result.action !== 'run') view(true)
-                else run('review')
-              }}
-            >
-              <Gamepad2 size={17} />
-              {walk ? 'Close quest' : 'Play solution walkthrough'}
-            </button>
+            <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              {task.description}
+            </p>
+            {task.personal ? (
+              <>
+                <small>
+                  Adjust the starter to your input format. Submit checks your
+                  own cases without adding graded activity. Reference solutions
+                  are available for catalogue problems.
+                </small>
+                {task.cases.map((c, i) => (
+                  <details key={i} open={i === 0}>
+                    <summary>Case {i + 1}</summary>
+                    <h4>Input</h4>
+                    <pre>{c.stdin || '(empty)'}</pre>
+                    <h4>Expected output</h4>
+                    <pre>{c.expected}</pre>
+                  </details>
+                ))}
+              </>
+            ) : (
+              <>
+                <details>
+                  <summary>Approach hint</summary>
+                  <p>
+                    {task.algorithm} · {task.technique}
+                  </p>
+                </details>
+                <small>
+                  Read n on line one and n space-separated integers on line two.
+                  Print one integer. Unless stated, n ≥ 1.
+                </small>
+                <button
+                  disabled={busy}
+                  className="link"
+                  onClick={() => go('learn', task.topic + '|' + task.algorithm)}
+                >
+                  Study this algorithm <ArrowRight size={15} />
+                </button>
+                <h4>Sample input</h4>
+                <pre>{sample(task)}</pre>
+                <h4>Expected output</h4>
+                <pre>{task.expected}</pre>
+                <button
+                  className="outline"
+                  disabled={busy || !src.trim()}
+                  onClick={() => {
+                    if (walk) view(false)
+                    else if (result && result.action !== 'run') view(true)
+                    else run('review')
+                  }}
+                >
+                  <Gamepad2 size={17} />
+                  {walk ? 'Close quest' : 'Play solution walkthrough'}
+                </button>
+              </>
+            )}
           </section>
           {walk && result && result.reference_language === lang && (
             <Walk task={task} result={result} code={src} language={lang} />
@@ -729,7 +878,7 @@ export default function Lab() {
               {lang === 'JavaScript'
                 ? 'Use trace(value) to record a variable.'
                 : 'Print TRACE: followed by a value on its own line.'}{' '}
-              Submit to play back your steps.
+              {!task.personal && 'Submit to play back your steps.'}
             </small>
             <label>
               Standard input
@@ -802,7 +951,9 @@ export default function Lab() {
                 <h4 ref={output} role="status">
                   {result.count
                     ? (result.accepted
-                        ? 'Accepted'
+                        ? task.personal
+                          ? 'Personal checks passed'
+                          : 'Accepted'
                         : 'Stopped at first failure') +
                       ' · ' +
                       result.passed +
@@ -822,7 +973,7 @@ export default function Lab() {
                     </p>
                   </div>
                 )}
-                {result.count && (
+                {!task.personal && result.count && (
                   <div className="example">
                     <strong>Efficiency review</strong>
                     <p>{result.tip}</p>
@@ -831,7 +982,7 @@ export default function Lab() {
                     </small>
                   </div>
                 )}
-                {result.count && (
+                {!task.personal && result.count && (
                   <button
                     className="link"
                     onClick={() => {

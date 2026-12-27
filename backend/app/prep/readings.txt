@@ -1,0 +1,396 @@
+#Arrays|What is an array?|C++
+Imagine storing daily sales for a week. Seven independent variables force you to name every day in the program. An array gives the values one name and lets a number choose the day. Its length tells you how many elements it holds. Its index tells you which element to read.
+A C++ array of integers stores equal-sized elements next to one another. The first element is zero steps from the beginning, so its index is 0. The fifth element has index 4. Once a program knows the starting address and the size of an element, it can compute the address of any valid element directly.
+Suppose the cells hold [8, 3, 5, 2, 7] at address 1000 with 4 bytes per cell. The address of sales[2] is 1000 + 2 × 4 = 1008. It stores 5. Changing that cell to 9 leaves the other four days unchanged.
+int sales[] = {8, 3, 5, 2, 7};\nint third = sales[2];  // 5\nsales[2] = 9;          // change only Wednesday\ncout << third << " " << sales[2];  // 5 9
+Reading or replacing one value takes O(1) time. Storing n integers takes O(n) space. Scanning for a particular value can still take O(n) because you may not know its index.
+The last valid index is length minus one. Reading sales[5] here is out of bounds. C++ raw arrays do not automatically check the index.
+Draw six cells starting at byte 200 with 8 bytes each. Mark the first and last addresses. Then select and edit a cell in the visual below.
+Which index selects the fourth value of a five-element array?|3|4|5|Count three steps from index 0 to reach the fourth position.
+#Arrays|Length, capacity and growth|C++
+A fixed array has a size decided at creation. A dynamic array such as a C++ vector manages a block of storage for you. Its size counts live elements. Its capacity counts how many can fit before a new allocation is needed.
+When all slots are full, growing the array can require a larger block and a move of existing elements. Growing by a constant factor spreads that work across many cheap appends. If you already know the likely size, reserving capacity can reduce those moves.
+Start with three scores and reserve space for at least six. The size stays three. Append a fourth score and the size becomes four. Removing the last score reduces the size to three and ordinarily keeps the storage available for reuse.
+vector<int> scores{4, 8, 6};\nscores.reserve(6);  // no new elements yet\nscores.push_back(9);\ncout << scores.size();  // 4\nscores.pop_back();
+An append takes amortized O(1) time, with O(n) work on a reallocation. Reserving n slots in advance uses O(n) storage even while few slots are live.
+Do not write into reserved slots beyond size. A reallocation also invalidates references and pointers into the old storage. Save an index and use it again after growth.
+Compare adding 16 items with capacities 1, 2, 4, 8, 16 to growing by exactly one each time. Count how many old elements would be copied under each policy.
+A vector has size 3. Calling reserve(20) makes the new size what?|3|20|23|Reserve changes how much can fit. Resize changes the number of live elements.
+#Arrays|Traversal and loop invariants|C++
+Traversal visits elements in a deliberate order. For a total you can forget an element after adding it. For the largest observed value you only need the best so far. Identifying exactly what survives each step is how you turn a repeated calculation into a loop.
+A loop invariant is a statement that stays true at the same point of each iteration. Before processing index i, let best be the maximum of the first i items. Initialize it from the first item. Comparing it with the next one restores the statement for i + 1. At the end it covers the entire input.
+For [−8, −3, −6] the first candidate is −8. After reading −3 the best becomes −3. The last comparison leaves it there. No element equals zero, so returning zero would invent a value.
+vector<int> a{-8, -3, -6};\nif (!a.empty()) {\n    int best = a[0];\n    for (int i = 1; i < a.size(); ++i)\n        best = max(best, a[i]);\n    cout << best;  // -3\n}
+There are n−1 comparisons for a nonempty input. The loop takes O(n) time and O(1) extra space. Keeping the position as well only requires one more integer.
+When the array may be empty, decide what result the caller expects before reading a[0]. For a maximum adjacent-pair sum, initialize from the first valid pair after checking n ≥ 2.
+On [3, 1, 7, 4, 2] compute adjacent sums 4, 8, 11 and 6. Modify the loop to keep the pair’s starting index. Try [−5, −2, −9] next.
+What is the maximum adjacent pair sum for [−5, −2, −9]?|-7|0|-2|The two legal sums are −7 and −11. The larger of these is −7.
+#Arrays|Insertion and deletion|C++
+Changing the value in a cell keeps every position in place. Inserting a new element makes a gap. If the order matters, everything after the insertion point must move one place to the right. Deletion closes a gap in the opposite direction.
+When shifting right, start at the old end so every source survives until it has been copied. When shifting left, begin at the gap. For a raw array, check for spare capacity yourself. A vector manages the storage and also updates its size.
+Insert 6 at index 1 of [4, 8, 9]. Move 9 right, then 8 right, then write 6. The new sequence is [4, 6, 8, 9]. Erasing index 2 now gives [4, 6, 9].
+vector<int> a{4, 8, 9};\na.insert(a.begin() + 1, 6);\na.erase(a.begin() + 2);\nfor (int value : a) cout << value << " ";
+Inserting at index i shifts n−i elements when storage is available. Removing the last element takes O(1). If order is irrelevant, replacing a removed item with the last one and popping saves the linear shift.
+A forward right shift repeatedly copies the same value over unprocessed cells. Also remember that a saved index may identify a different value after an edit.
+Insert 10 into [3, 7, 11, 15] while preserving sorted order. List the exact writes in order, then erase the first value and count the shifts.
+How many old elements move when inserting at index 1 of a length 5 array with spare space?|4|1|5|Indices 1 through 4 move one place right. The item at index 0 stays.
+#Arrays|Searching sorted and unsorted data|C++
+A linear scan compares one item at a time and works regardless of order. Sorted data provides an extra guarantee. If a middle element is smaller than the target, everything to its left is too small as well.
+For the first value at least x, keep a half-open range [lo, hi). All indices below lo are too small and all valid indices from hi onwards already qualify. When the middle qualifies, keep it as a possible boundary by assigning hi = mid. Stop when the boundaries meet.
+Find the first 6 in [1, 4, 6, 6, 9]. Index 2 qualifies, so hi moves to 2. Index 1 is too small, so lo moves to 2. Equal boundaries give index 2. For target 10 the boundary would be 5, one past the end.
+vector<int> a{1, 4, 6, 6, 9};\nint x = 6, lo = 0, hi = a.size();\nwhile (lo < hi) {\n    int mid = lo + (hi - lo) / 2;\n    if (a[mid] < x) lo = mid + 1;\n    else hi = mid;\n}\nbool found = lo < a.size() && a[lo] == x;
+A single linear scan costs O(n). A binary search costs O(log n) on sorted input. Sorting first costs O(n log n) and may be worthwhile when many searches share the same data.
+A boundary can point at a larger value or the end. Test both the bounds and equality before reporting an exact match.
+Trace a search for 5 and one for 11 on the example. Record lo, hi and mid after each comparison. Decide whether sorting once is worth it for just one search.
+What is the first index with value at least 5 in [1, 4, 6, 6, 9]?|2|3|5|The value 6 at index 2 is the first qualifying entry, even though 5 is absent.
+#Arrays|Prefix sums and range queries|C++
+A range sum asks for the total in part of an array. Repeating a full scan for every query wastes work on overlapping ranges. A prefix table records the total before each boundary so you can subtract the part you do not need.
+Define p[0] as 0 and p[i+1] as p[i] + a[i]. For a half-open interval [l, r), p[r] counts everything before r, including the part before l. Subtracting p[l] cancels that part exactly. Negative values work too.
+For [8, 3, 5, 2, 7] the boundaries store [0, 8, 11, 16, 18, 25]. To total indices 1 through 3 inclusive, use p[4] − p[1] = 18 − 8 = 10. The direct calculation is 3 + 5 + 2.
+vector<int> a{8, 3, 5, 2, 7};\nvector<long long> p(a.size() + 1, 0);\nfor (int i = 0; i < a.size(); ++i)\n    p[i+1] = p[i] + a[i];\ncout << p[4] - p[1];  // 10
+Spend O(n) time and space to build the table, then O(1) per query. Updating a source cell can invalidate every later prefix. For frequent changes, consider a Fenwick tree.
+Inclusive [l, r] needs p[r+1] − p[l]. Use a wide integer for cumulative values even if each input fits a smaller one.
+Build the table for [4, −2, 0, 5]. Query the full array, just index 0, and the empty interval [2, 2). Verify each answer directly.
+For p = [0, 4, 2, 2, 7], what is the sum on [1, 4)?|3|7|5|Use p[4] minus p[1], which is 7 minus 4.
+#Arrays|Two ends and sliding windows|C++
+A contiguous window contains every element between its boundaries. For a fixed width, two consecutive windows share all but one member. Subtract the departing value and add the incoming one instead of rebuilding the sum.
+Before each update keep the exact total of the previous k values. The next incoming index is i and the departing index is i−k. Record the new best only after both updates. A different pattern, opposite pointers, is useful when matching values near opposite ends of a sorted sequence.
+With [3, 1, 7, 4, 2] and k = 2 start at 4. Replace 3 by 7 to get 8. Replace 1 by 4 to get 11. Replace 7 by 2 to get 6. The winning pair is [7, 4].
+vector<int> a{3, 1, 7, 4, 2};\nint k = 2;\nlong long sum = accumulate(a.begin(), a.begin()+k, 0LL);\nlong long best = sum;\nfor (int i = k; i < a.size(); ++i) {\n    sum += (long long)a[i] - a[i-k];\n    best = max(best, sum);\n}\ncout << best;
+Reusing the total reduces O(nk) work to O(n) time and O(1) extra space. The fixed window also works when values are negative.
+Check 1 ≤ k ≤ n before reading the initial window. A variable window that shrinks whenever its sum is too large usually needs nonnegative values.
+Change the example width to three and record the incoming and outgoing numbers. Then repeat with a negative first window.
+How many full width-3 windows exist in a length-7 array?|5|4|7|The starting indices are 0 through 4. In general there are n−k+1.
+#Arrays|Reversal and rotation|C++
+Reversing a sequence swaps its order. Rotating right by k preserves cyclic order but moves the final k elements to the front. Writing the input as two blocks A and B turns the target into B followed by A.
+First reverse the whole array to obtain reversed B followed by reversed A. Reverse those two blocks separately to restore their internal order. Normalize large shifts by the length, since a full turn returns the original sequence.
+For [1, 2, 3, 4, 5] and k = 2 the first pass gives [5, 4, 3, 2, 1]. Restoring the first block gives [4, 5, 3, 2, 1]. Restoring the second gives [4, 5, 1, 2, 3].
+vector<int> a{1, 2, 3, 4, 5};\nint k = 7;\nif (!a.empty()) {\n    k %= a.size();\n    reverse(a.begin(), a.end());\n    reverse(a.begin(), a.begin()+k);\n    reverse(a.begin()+k, a.end());\n}
+Three linear passes take O(n) time overall. Pairwise swaps require O(1) extra storage. Repeatedly shifting by one can cost O(nk).
+Guard the empty case before taking a remainder. This snippet assumes nonnegative k. For left rotation by k, use the complementary right shift.
+Rotate a six-element array right by eight. Predict the new position of each original index using (i+k) modulo n.
+Where does index 4 land after a right rotation by 2 on length 5?|1|2|3|Add two then wrap around. Six modulo five is one.
+#Arrays|Matrices and row-major layout|C++
+A matrix adds a second index. The first selects a row and the second selects a column. For a rectangular grid, each complete row occupies the same number of cells, so you can also keep the entire grid in one flat vector.
+With C columns the flat index of (r, c) is r × C + c. To recover coordinates from an offset, divide by C for the row and take the remainder for the column. This layout makes consecutive columns adjacent in memory.
+Two rows [4, 5, 6] and [7, 8, 9] flatten to [4, 5, 6, 7, 8, 9]. Row 1, column 1 maps to 1 × 3 + 1 = 4, which holds 8. Column 1 totals 5 + 8.
+vector<int> grid{4, 5, 6, 7, 8, 9};\nint rows = 2, cols = 3, sum = 0;\nfor (int r = 0; r < rows; ++r)\n    sum += grid[r * cols + 1];\ncout << sum;  // 13
+A cell lookup takes O(1). A full traversal visits rows × columns cells. Row-wise scans often get better locality than column-wise scans on a flat row-major layout.
+Multiply the row index by the column count. Using the number of rows instead can seem correct on square inputs. Nested vectors may have rows of different lengths.
+Flatten a 3 × 4 board. Recover the row and column of offset 9. Write a loop to sum the last column.
+Which offset stores row 2, column 1 in a zero-based 3 × 4 board?|9|7|6|Skip two complete rows of four and one additional cell.
+#Arrays|Choosing a representation and testing it|C++
+An array suits frequent indexed access, sequential scans and compact storage. A linked structure can avoid moving an entire suffix on insertion when you already have the right link. A hash table is useful for looking up an arbitrary identifier. Choose based on the operations the application repeats.
+For a score board with stable positions, a vector gives direct access. To retain only nonnegative scores, maintain a write position and a separate read position. The prefix before write always contains exactly the retained values in their original order.
+Start with [7, −1, 0, −8, 5]. Write 7 to position 0. Skip −1. Write 0 to position 1. Skip −8. Write 5 to position 2. Truncate to the three written cells. The survivor order is unchanged.
+vector<int> a{7, -1, 0, -8, 5};\nint write = 0;\nfor (int x : a) {\n    if (x >= 0) a[write++] = x;\n}\na.resize(write);  // [7, 0, 5]
+The read and write indices never go backwards and write never overtakes unread data. One pass takes O(n) time and O(1) extra space. Repeatedly erasing near the front can take quadratic time.
+Test an empty input, a singleton, all rejected, all kept, repeated values and boundary values. Verify both order and length. Do not count stale cells beyond the logical end.
+Replace the condition with a check for even values. Compare your output against a separate result vector on paper. Explain why writing early cannot corrupt a later read.
+What is the total worst-case time for repeatedly erasing the first item of a vector until empty?|O(n²)|O(log n)|O(n)|The shifts cost n−1, n−2 and so on down to zero. Their sum grows quadratically.
+#Hashing|Keys, collisions and counting|Pseudocode
+A dictionary associates a key with a value. A set remembers only membership. Use a dictionary for attendance counts and a set for the question “Has this student already checked in?” Both let the caller describe what to find without knowing where it sits.
+A hash function maps a key toward a bucket. Distinct keys can share that bucket. Chaining compares keys in a bucket while open addressing probes other slots. The table checks key equality to distinguish collisions. Keeping spare capacity reduces long searches.
+For arrivals [5, 9, 5, 5] there are three matching pairs. The first 5 adds zero pairs, the second adds one and the third adds two. Each item completes exactly as many pairs as there are earlier copies.
+counts = empty map\npairs = 0\nfor id in arrivals:\n    seen = counts.get(id, 0)\n    pairs += seen\n    counts[id] = seen + 1
+With a good distribution, n insertions take expected O(n) total time and O(u) storage for u different keys. Severe collisions can make an individual operation linear. A small bounded domain can use an indexed counter array.
+Incrementing before reading would count each arrival as a pair with itself. Never use just a hash value as a unique identifier.
+Trace the table on [2, 1, 2, 1, 2]. Then adapt it to count pairs whose values sum to 3. Identify the lookup key before writing the new key.
+When four earlier items equal 8, how many new equal pairs does the next 8 create?|4|5|10|There is one choice of earlier partner per previous occurrence.
+#Binary Search|Cutting a monotone search space|Pseudocode
+Binary search locates a transition between false and true. Sorted values offer one example. A delivery schedule can also have a boundary if every vehicle capacity above a feasible value remains feasible.
+Use a closed interval containing the smallest feasible answer. Require the upper endpoint to work. If the midpoint works it might itself be minimal, so keep it. If it fails, remove it and everything smaller. Each move leaves a strictly smaller set of possibilities.
+Ship [4, 2, 3] in order in at most two days. Capacity 4 requires three trips. At 5 the loads are [4] and [2, 3]. Increasing capacity never adds a required trip. The first feasible capacity is 5.
+lo = largest package\nhi = sum of packages\nwhile lo < hi:\n    mid = lo + floor((hi - lo) / 2)\n    if days_needed(mid) <= limit: hi = mid\n    else: lo = mid + 1\nreturn lo
+Searching a range of width W takes O(log(W+1)) probes. A linear feasibility scan makes the overall cost O(n log(W+1)) plus the initial scan.
+Prove monotonicity first. Asking whether a value occurs exactly twice in a list does not give a monotone boundary over possible values.
+Trace capacities for [5, 1, 3, 2] in two days. Explain why taking as many consecutive packages as fit cannot increase the number of days.
+If mid works when searching for the first feasible capacity, which update keeps it?|hi = mid|lo = mid + 1|hi = mid − 1|Smaller answers might work but the midpoint itself must remain possible.
+#Dynamic Programming|States, transitions and base cases|Pseudocode
+Dynamic programming reuses answers to smaller problems. Start by finishing the sentence “dp[i] is …” so that both the final output and every dependency have a precise meaning. A state must contain enough information for the next decision.
+For selecting rewards with no adjacent picks, let dp[i] be the best total using the first i slots. Skip the last slot and reuse dp[i−1], or take it and extend dp[i−2]. These two cases cover every valid plan. Counting prefixes from zero makes the empty case explicit.
+For rewards [4, 5, 4] the totals are 0, 4, 5 and 8. At the last slot taking 4 plus the first 4 beats the earlier best 5. Choosing the largest single reward first loses here.
+older = 0\nbest = 0\nfor value in rewards:\n    candidate = max(best, older + value)\n    older = best\n    best = candidate\nreturn best
+Memoization computes states on demand. Bottom-up iteration follows a dependency order and here keeps just two values. Time is O(n) and extra space O(1). Retain a table or decisions to reconstruct the chosen slots.
+Updating best before saving its old value can let neighbouring rewards combine. Decide whether picking nothing is permitted before choosing base values.
+Trace [2, 7, 9, 3, 1]. Draw a take and skip edge at each state. Then change the rule to require two unselected slots between rewards.
+Which prefix can be combined with a pick at the fifth slot if adjacent picks are forbidden?|The first three slots|The first four slots|All five slots|Slot four cannot be selected with slot five. The first three are independent of it.
+#Graphs|Vertices, edges and reachability|Pseudocode
+Model each location as a vertex and each allowed move as an edge. A directed edge from A to B permits that direction only. An undirected route appears in both adjacency lists. An edge weight can represent cost or travel time.
+Breadth-first search uses a queue to explore by number of edges. Set the source distance to zero. When removing a known vertex, assign each unseen neighbour its distance plus one. The queue processes shorter paths first so an unweighted first discovery is final.
+For A → B, A → C, B → D and C → D, the queue initially contains A. Expanding A adds B and C at distance one. Expanding B adds D at distance two. Expanding C sees that D is known and does not add it again.
+distance[source] = 0\nqueue.push(source)\nwhile queue is not empty:\n    u = queue.pop_front()\n    for v in adjacency[u]:\n        if v not in distance:\n            distance[v] = distance[u] + 1\n            queue.push(v)
+Adjacency lists use O(V+E) space and BFS takes O(V+E) time. A matrix uses O(V²) space but checks an individual edge directly. DFS is useful for exploring complete branches and components.
+Mark nodes on enqueue to avoid duplicates. When nonnegative weights vary, a path with fewer edges can cost more. Use an appropriate weighted shortest-path algorithm such as Dijkstra.
+Add D → A and a separate vertex E. Write the queue after each expansion and identify which vertex has no recorded distance.
+How far is D from A by fewest edges in the original graph?|2|1|3|Both A to B to D and A to C to D use two edges.
+#Stacks|Last in, first out|Pseudocode
+A stack retrieves the most recently stored unfinished item. Push adds to the top, pop removes it and peek inspects it. Function calls, nested expressions and reversible edits all finish their most recent work first.
+For delimiter matching, each opening symbol creates an obligation. A closing symbol must satisfy the newest obligation of the same type. A stack records the order that a simple count cannot preserve.
+For ([ ]) the stack holds a round opener then a square opener. The square closes first and the round one follows. For ([ )] the round closer arrives while a square opener is on top, so reject immediately.
+for ch in delimiters:\n    if ch is an opener: push(ch)\n    else if empty() or pop() != matching_open[ch]: return false\nreturn empty()
+With constant-time stack operations, scanning n symbols takes O(n) time and O(n) worst-case space. A monotone stack also stays linear when every index is pushed and popped at most once.
+Check that a stack is nonempty before reading it. A successful scan must also reject any openings left over.
+Write the stack after each character of {([])}. Then find the earliest point where {(]) becomes impossible to finish correctly.
+What should happen if a closer arrives when the stack is empty?|Reject immediately|Push the closer|Continue without changing anything|No earlier unmatched opening can pair with this closer.
+#Queues|Arrival order and circular storage|Pseudocode
+Queues process the oldest waiting item first. Enqueue at the back and dequeue at the front. A deque permits both ends. A priority queue selects by priority and therefore serves a different scheduling rule.
+A circular buffer keeps a head index and the number of occupied slots. The next free position is (head + size) modulo capacity. Advancing the head wraps around at the end of the storage and avoids shifting the waiting items.
+Capacity is four. Enqueue A, B and C, then remove A and B. The head is now 2 and size is 1. D goes into index 3. E goes into index 0. The logical order is C, D, E.
+enqueue(x):\n    require size < capacity\n    cells[(head + size) mod capacity] = x\n    size += 1\ndequeue():\n    require size > 0\n    item = cells[head]\n    head = (head + 1) mod capacity\n    size -= 1\n    return item
+Both operations cost O(1) with a preallocated buffer. A growing implementation can have occasional linear copies. Shifting every item on each removal would cost O(n) per removal.
+Head and tail can coincide both when full and when empty. Track size or reserve a spare cell to distinguish them. Require positive capacity.
+Draw a ring of five slots. Start at head 3 with size 2. Simulate two arrivals and one departure, recording physical positions and logical order.
+Where does the next item go if capacity is 5, head is 3 and size is 2?|0|3|5|Five wraps to index zero under modulo five.
+#Sorting|Ordering, stability and choosing a sort|Pseudocode
+Sorting arranges elements under a comparison rule. A stable sort preserves the relative order of equal keys. This matters if registrations are already ordered by arrival and you now group by score while keeping earlier arrivals first.
+Insertion sort grows a sorted prefix. Save the next value, slide larger items right and place the saved value in the gap. The prefix stays sorted after each insertion. Using a strict comparison prevents equal items crossing.
+For [4A, 2, 4B, 1], inserting 2 moves 4A right. The item 4B stays behind 4A. Finally 1 shifts the whole prefix right, leaving [1, 2, 4A, 4B].
+for i from 1 to n-1:\n    value = a[i]\n    j = i\n    while j > 0 and a[j-1] > value:\n        a[j] = a[j-1]\n        j -= 1\n    a[j] = value
+Insertion sort needs O(1) additional storage, linear work on already sorted data and O(n²) work in the worst case. Merge sort offers predictable O(n log n) time with extra storage for typical array implementations.
+A comparator must be consistent. Using greater-than-or-equal in the inner loop changes the tie behaviour and loses stability.
+Sort five names by name length while keeping tied names in arrival order. Count moves when the names arrive shortest first and longest first.
+Which property keeps earlier equal-score entries first?|Stability|In-place storage|Random pivots|A stable ordering preserves the relative order among equal keys.
+#Strings|Characters, substrings and subsequences|Pseudocode
+A string is an ordered sequence of text units. A substring occupies consecutive positions. A subsequence may skip positions while keeping order. A prefix starts at the left boundary and a suffix ends at the right boundary.
+To test whether one sequence appears as a subsequence of another, keep the first unmatched pattern position. Scan the text once. Matching the earliest possible occurrence leaves at least as much room for the remaining characters as any later choice.
+In PLANET the letters P, A and T appear at positions 0, 2 and 5. PAT is a subsequence. LAN is both a substring and a subsequence. TAP fails because T arrives too late for A to follow.
+j = 0\nfor ch in text:\n    if j < len(pattern) and ch == pattern[j]: j += 1\nreturn j == len(pattern)
+The scan takes O(n) time and O(1) extra space for already prepared sequences. For contiguous pattern matching, algorithms such as KMP track partial matches without backing up through the text.
+Decide what a character means for your input. An accented letter can use multiple code points. Byte offsets and user-visible character positions need not coincide.
+Compare the longest common prefix and longest common subsequence of TRAIN and TERRAIN. Try an empty pattern and explain the result.
+Which is a subsequence but not a substring of PLANET?|PAT|LAN|TAP|PAT skips characters but keeps their original order.
+#Sliding Window|Maintaining a valid interval|Pseudocode
+A window is a contiguous interval represented by a left and right boundary. An aggregate such as a sum or frequency table lets you update it cheaply as one value enters or leaves.
+For nonnegative expenses and a budget, append the next expense. While the sum is too large, remove from the left. A rejected start cannot become valid later because future values cannot reduce the total. The resulting window is the longest affordable one ending here.
+For [2, 1, 3, 1] with budget 5, the sum reaches 6 at index 2. Drop 2 to obtain [1, 3]. Adding the last 1 now reaches exactly 5 and yields length three.
+left = 0\ntotal = best = 0\nfor right from 0 to n-1:\n    total += a[right]\n    while total > budget:\n        total -= a[left]\n        left += 1\n    best = max(best, right-left+1)
+With a nonnegative budget both boundaries advance at most n times. The nested loop still costs O(n) total and the running sum uses O(1) space.
+Negative expenses invalidate the discard argument. A later refund could rescue a start already removed. Revisit the proof whenever the input rules change.
+Trace [6, −2, 1] with budget 5. Show exactly which optimal window a positive-only implementation would miss.
+Why does the shrinking loop avoid quadratic time?|The left boundary never retreats|The array is sorted|Every value is unique|Each item can leave at most once over the whole scan.
+#Two Pointers|Eliminating impossible pairs|Pseudocode
+Two pointers represent two positions that move according to a proof. Opposite ends work for a target pair in sorted data. A read and write pointer moving in the same direction work for stable compaction.
+For a nondecreasing array, if the smallest plus largest is below the target, the smallest cannot work with any remaining partner. If the sum is too large, discard the largest instead. These decisions eliminate entire rows of candidate pairs.
+Find 11 in [1, 3, 4, 8, 12]. The outside sum 13 discards 12. The next sum 9 discards 1. Now 3 + 8 = 11. Neither pointer ever moves back.
+left = 0\nright = n-1\nwhile left < right:\n    s = a[left] + a[right]\n    if s == target: return (left, right)\n    if s < target: left += 1\n    else: right -= 1\nreturn no_pair
+The scan takes O(n) time and O(1) extra storage on sorted values. If the input is unsorted and original indices matter, preserve the indices while sorting or use a map.
+Use left < right when two distinct positions are required. Reusing the middle element can manufacture a false pair.
+Trace [−4, −1, 0, 3, 7] for target 2. Then change the task from finding one pair to counting all pairs and explain how duplicates affect the count.
+If the sum of the current minimum and maximum is too low, which can be safely discarded?|Minimum|Maximum|Both|Even the largest partner is too small for that minimum.
+#Trees|Rooted trees and subtree summaries|Pseudocode
+An undirected tree is connected and has no cycles. Choosing a root gives every other vertex one parent. Depth counts edges from the root. A leaf has no children. The subtree of a node includes that node and all its descendants.
+A postorder traversal computes children before their parent. To count a subtree, start with one for the node itself and add each child’s size. The child subtrees cannot overlap because each descendant has a unique path to the root.
+A has children B and C. B has children D and E. Leaves D, E and C return 1 each. B returns 3. A adds its own one, B’s three and C’s one to return 5.
+size(u, parent):\n    count = 1\n    for v in neighbours[u]:\n        if v != parent: count += size(v, u)\n    return count
+Traversal takes O(n) time and O(h) call stack space for height h. A chain can have height n−1. An explicit stack can avoid a recursion-depth failure.
+Ignore the parent when traversing undirected tree edges. If the input can have cycles, a parent check alone is insufficient and a visited set is necessary.
+Replace the sum with one plus the maximum child height, using height zero at leaves. Find the height of A and the depth of D.
+How many nodes are in B’s subtree?|3|2|4|Count B itself and its children D and E.
+#Linked Lists|Nodes, links and safe rewiring|Pseudocode
+A linked list stores a value and a link to the next node. The head identifies the first node. A missing link ends an ordinary chain. Nodes may be scattered in memory, so finding a position requires following links from a known node.
+To reverse a list, maintain a reversed prefix and an untouched suffix. Save the next node before redirecting the current link. Move the old current node to the front of the reversed prefix. When the suffix is empty, the prefix contains every node.
+For A → B → C, save B and point A to null. Save C and point B to A. Finally point C to B. The new head is C. Keeping A as head would make only the old first node reachable.
+previous = null\ncurrent = head\nwhile current != null:\n    following = current.next\n    current.next = previous\n    previous = current\n    current = following\nreturn previous
+Reversal visits n nodes once and keeps three references, so it takes O(n) time and O(1) extra space. Inserting after a known node is constant time. Locating that node may take a scan.
+Redirecting the link before saving it can lose the untouched suffix. Confirm the input has an end if your loop depends on reaching null.
+Reverse a singleton and an empty list. Then reverse a three-node list twice. Verify the same node objects return to their original order.
+Which reference must survive before current.next is overwritten?|The original successor|Only the head|Only the new tail|The original successor is the only guaranteed route into the remaining suffix.
+#Greedy|Choosing locally and proving it|Pseudocode
+A greedy algorithm makes one irrevocable choice at a time. Its correctness depends on a reason an optimal plan can include that choice. In interval scheduling the goal is the maximum number of non-overlapping activities when an activity may start as another ends.
+Choose the earliest finishing compatible activity. Given an optimal schedule, replace its first activity with the earliest finisher. All later activities still fit because the replacement ends no later. The same argument applies to what remains.
+For [1, 6), [2, 3), [3, 5), [5, 7), choosing the earliest start blocks two short activities. Choosing by finish time admits three activities starting at 2, 3 and 5.
+sort meetings by finish time\nend = negative infinity\ncount = 0\nfor meeting in meetings:\n    if meeting.start >= end:\n        count += 1\n        end = meeting.finish
+Sorting costs O(n log n), then a linear scan needs only the latest finish and the count. Already sorted input avoids the sorting cost.
+If each activity has a different reward, maximizing the count can lose money. The exchange argument only preserves the count. Weighted interval scheduling needs a different approach.
+Give the meeting [1, 6) a reward of 100 and the others a reward of 1. Compare the best count and best reward, then state which objective the greedy rule proves.
+Which property keeps later meetings feasible after the exchange?|The replacement ends no later|It starts first|It pays the most|The replacement leaves at least as much time for the rest of the schedule.
+#Bit Manipulation|Binary places and masks|Pseudocode
+Each binary digit records a power of two. Bit zero represents 1, bit one represents 2 and bit two represents 4. A mask isolates a chosen group of positions so one integer can represent a small set of independent flags.
+A left shift of unsigned 1 by k selects bit k. AND tests a flag, OR sets it, AND with an inverted mask clears it and XOR toggles it. Repeating a toggle cancels it. Setting a flag twice keeps it set.
+With flags 0101 and mask 0010 the test is zero. Setting the mask produces 0111. Toggling that bit again restores 0101. The other positions never change.
+mask = unsigned_one << k\npresent = (flags AND mask) != 0\nadded = flags OR mask\nremoved = flags AND (NOT mask)\ntoggled = flags XOR mask
+Each operation takes constant time on a fixed-width word. A set spanning more bits than one word needs multiple words. Combining those sets scales with their word count.
+Keep k within the word width and use unsigned shifts when working with masks. Parenthesize the bit operation before comparing it to zero.
+Represent read, write and execute as bits 0, 1 and 2. Start with read only, add execute, toggle write twice, then clear read.
+What is 0101 XOR 0010 in binary?|0111|0000|0101|Only the selected bit flips, so the second bit from the right turns on.
+#Number Theory|Divisibility and the Euclidean algorithm|Pseudocode
+An integer divides another if the division leaves no remainder. The greatest common divisor is the largest positive size that evenly partitions two nonnegative lengths, assuming at least one is positive.
+Write a as q times b plus remainder r. Anything dividing both a and b divides r by subtraction. Anything dividing b and r divides a by addition. The common divisors therefore stay the same when replacing (a, b) by (b, r).
+For lengths 84 and 30 the remainders are 24, 6 and 0. The last nonzero value is 6. A tile of length 6 fits exactly 14 times into 84 and 5 times into 30.
+a = abs(a)\nb = abs(b)\nwhile b != 0:\n    remainder = a mod b\n    a = b\n    b = remainder\nreturn a
+For positive inputs the number of remainder steps is O(log(min(a,b)+1)). The iterative version needs only constant storage. Fold the operation over a list to find a common unit.
+Check b before taking a remainder. To compute the least common multiple of positive inputs, divide by the gcd before multiplying to reduce intermediate overflow risk.
+Trace 48 and 18, then fold in 35. Explain why a gcd of 1 cannot increase by adding another value to the list.
+What is the gcd of 84 and 30?|6|12|24|Six is the last nonzero remainder and divides both initial numbers.
+#Backtracking|Choice trees and undoing state|Pseudocode
+Backtracking builds a candidate one decision at a time. Each path from the root represents choices already made. A leaf is a completed candidate. A branch may stop early only if no completion can satisfy the rules.
+To list subsets with a target sum, decide whether to include each position. At entry to a recursive call the path contains exactly the choices before that position. Remove a chosen item when returning to the parent so its sibling starts from the same state.
+For [2, 3, 5] and target 5, including 2 and 3 reaches a valid selection when 5 is skipped. Returning to the root and skipping 2 and 3 gives another answer, [5]. With strictly positive numbers an overshoot cannot be repaired.
+visit(i, sum):\n    if sum > target: return  // positive values only\n    if i == n:\n        if sum == target: save a copy of path\n        return\n    visit(i+1, sum)\n    path.push(a[i])\n    visit(i+1, sum + a[i])\n    path.pop()
+The binary choice tree can contain O(2^n) nodes. The working path and recursion stack take O(n) space. Saving every result also costs the total size of the saved paths.
+Saving the same mutable path reference can change older results. Copy when recording a solution. Pruning overshoots is unsafe if later values can be negative.
+Draw all leaves for [1, 2, 3] targeting 3. Mark the pruned branches. Repeat with [6, −1] targeting 5 and explain the difference.
+Why pop after the include branch?|Restore the parent’s choices|Sort the result|Stop the recursion|The next branch must begin from the exact state the parent had before including the item.
+#Heaps and Ranges|Priorities, intervals and updates|Pseudocode
+A heap answers which item has the highest priority. A range structure answers questions about positions. A heap can retrieve the smallest waiting job quickly, while a prefix table or segment tree can total jobs between two dates.
+In a zero-based min heap, a node at i has children at 2i+1 and 2i+2 when those positions exist. Its value is at most each child’s value. Appending preserves the complete tree shape. Comparing upward with parents repairs the one path where the ordering can fail.
+Append 2 to [3, 6, 4, 9]. At index 4 the parent is 6. Swap to reach index 1. Its parent is 3, so swap again. The array [2, 3, 4, 9, 6] meets every parent constraint.
+heap.append(x)\ni = length(heap) - 1\nwhile i > 0:\n    parent = floor((i-1)/2)\n    if heap[parent] <= heap[i]: break\n    swap(heap[parent], heap[i])\n    i = parent
+Peek costs O(1). Sifting after insertion or removal costs O(log n). For fixed range sums a prefix table gives constant-time queries. With changing values a segment tree supports queries and updates in O(log n).
+Heap storage is only partially ordered. A range of array indices in a heap has no general connection to arrival dates. Keep a separate time-indexed structure for that query.
+Remove the minimum from the example, move the last value to the root and sift down. Explain why choosing the smaller child restores both parent comparisons.
+Which data structure best fits many static interval sum queries after linear preprocessing?|Prefix table|Min heap|Stack|Subtracting two prefix totals yields a range sum directly.
+#System Design|Designing a seat reservation service|Request flow
+Start with a guarantee a user cares about. Two confirmed bookings must never own the same seat for the same show. The availability page can be slightly stale, but the decision to allocate a seat must reflect the current owner.
+Separate browsing from claiming. A cached availability view handles frequent reads. For a claim, use an atomic conditional update against the authoritative seat record. Record a hold identifier and expiry. Confirmation must check the identifier and expiry again so a late payment cannot replace a newer hold.
+Mira and Ravi both see A7 as free. Mira’s update creates hold H1. Ravi’s update affects zero rows and the service offers another seat. When H1 expires a new claim may succeed. A late payment for H1 now needs reconciliation rather than a second ticket.
+Browse → cached availability\nClaim → conditional write → hold ID + expiry\nPay → payment reference stored once\nConfirm → verify active hold → issue ticket once\nLate payment → reconcile or refund
+Caching reduces read latency but introduces staleness. Conditional writes serialize competing claims for a popular seat. Track claim conflicts, expired holds and duplicate callbacks in addition to response times.
+A read followed by an unconditional write creates a race. A retry after an ambiguous timeout must return the existing result for the same request key.
+Draw the timeline of a successful payment followed by a lost response. Write down which records allow a safe retry without issuing a second ticket.
+Which operation should decide who owns the last seat?|Atomic conditional write|Reading cached availability|Refreshing the page|Only the authoritative write can enforce the ownership condition across concurrent requests.
+#LLD|Separating a policy from a workflow|Class sketch
+Low-level design assigns responsibilities to objects and defines how they collaborate. A useful starting point is a concrete change request. Imagine shipping fees now depend on a customer plan while checkout still needs to validate and place orders.
+Separate the changing calculation from the stable workflow. Define a policy with one operation that receives the information required for a fee. Checkout receives an implementation from its caller. Its tests can then substitute a predictable fee without simulating the rest of the store.
+An order costs 480 units. Standard shipping adds 30. A member policy adds zero. The same checkout produces totals of 510 and 480. Neither policy needs to update the order database.
+ShippingPolicy.fee(order) → amount\nStandardShipping.fee(order) → 30\nMemberShipping.fee(order) → 0\nCheckout.total(order, policy):\n    return order.subtotal + policy.fee(order)
+An extra interface makes independent tests and changes easier when several real policies exist. A simple function is enough when the calculation is stable. Use integer minor units or an appropriate decimal type for money.
+Moving a large switch into every caller spreads the decision around the code. Choose the policy at one boundary and pass it in.
+Design a policy for free shipping when subtotal is at least 500. List tests immediately below, at and above the boundary. Identify which checkout code changes.
+Which component should contain the new threshold calculation?|Shipping policy|Receipt printer|Order repository|The threshold controls how the fee is calculated and belongs with that rule.
+#Quantitative Aptitude|Turning word problems into rates|Calculation
+A rate measures output per unit of time. For work problems, choose a convenient total amount and convert each worker’s completion time into output per hour. Only combine rates when the workers contribute to the same job during the same interval.
+For a worker who completes one job in t hours the rate is 1/t jobs per hour. Taking a common multiple of the times as the job size keeps calculations in whole units. Split the timeline whenever someone joins or leaves.
+A needs six hours and B needs eight. Model the job as 24 units. They produce four and three units per hour. After two hours together they have completed 14 units. A finishes the remaining ten alone in 2.5 hours.
+Whole job = 24 units\nRate together = 4 + 3 = 7 units/hour\nAfter two hours = 14 units\nRemaining = 24 − 14 = 10 units\nTotal time = 2 + 10/4 = 4.5 hours
+Choosing a common multiple avoids rounding fractions. For a large set of times, adding fractions directly may be clearer. Verify the answer by multiplying each person’s rate by their actual hours.
+Adding completion times treats parallel work as sequential. Also distinguish the time after a worker leaves from the total elapsed time.
+Use a 60-unit job for people who finish in ten and twelve hours. After three hours together let the faster person leave. Calculate the remaining time and the total time.
+How many units are left in the 24-unit example when B leaves?|10|14|7|Two hours at seven units per hour completes fourteen, leaving ten.
+#Logical Reasoning|Proving what must be true|Constraint table
+A constraint puzzle can ask what is possible, impossible or necessary. These require different evidence. One complete valid arrangement proves possibility. To show necessity, rule out every valid alternative.
+Convert each sentence into a relation between positions. Fill forced slots first, then branch on the remaining options. Keep a branch only while all constraints can still be satisfied. A compact slot table exposes which assumptions are shared across branches.
+A, B and C occupy slots 1 to 3. A must be earlier than B. C cannot be last. If C is first, the order is C A B. If C is second, the order is A C B. These exhaust the legal slots for C, so B must be last.
+C at 1 → C A B → valid\nC at 2 → A C B → valid\nC at 3 → eliminated by the second rule\nCommon consequence → B at 3
+Full enumeration grows quickly. Combining precedence chains and eliminating forced positions first can dramatically reduce the number of branches. Keep one witness arrangement for each possible answer.
+Seeing A first in one solution does not prove A is always first. Try to construct a counterexample to any claim containing “must”.
+Add D to the four-person version. Require D immediately before C and C not last. Enumerate the legal positions for the DC block and place A before B.
+Which person must occupy the final slot in the three-person example?|B|A|C|A has to precede B and C cannot be last. Only B remains.
+#Communication|Explaining a technical decision clearly|Interview answer
+Lead with the decision the listener is trying to understand. Explain what constrained you, what action you personally took and what evidence supports the outcome. Give the listener enough detail to ask a useful follow-up.
+Choose details for the audience. A teammate may need the data structure and failure mode. An interviewer may first need the reason for changing the approach. A project stakeholder may only need the effect on users and the remaining risk.
+Suppose a practice app repeatedly scanned every attempt to count tags. A clear response names the repeated work, explains how a counter map changes it, and identifies the extra memory cost. A runtime measurement belongs in the answer only if it was actually collected.
+Goal → Show topic counts after each attempt.\nIssue → Every update scanned the entire history.\nAction → I updated one counter for each new tag.\nEvidence → Counts matched a full scan on my test inputs.\nTrade-off → The map stores one entry per tag.
+Try a 30-second version before adding implementation details. A short answer leaves room for questions. A detailed version can include the test dataset, one failure and how you fixed it.
+Avoid unsupported percentages and vague claims about the team. Separate your contribution from shared work, and label a planned benchmark as future work.
+Record or write a response about an actual bug you fixed. Underline your decision, a concrete test and one limitation. Rewrite the answer for a teammate who will maintain the code.
+Which sentence gives verifiable evidence?|Counts matched a full scan on five test files.|The result was amazing.|I am always very efficient.|A specific comparison and a defined test set can be checked by another person.
+#Verbal Ability|Reading for argument and evidence|Passage analysis
+A short passage often contains a claim, evidence and a connecting assumption. Identifying those parts helps you distinguish a conclusion supported by the text from a plausible statement imported from outside it.
+Mark words such as some, all, may and must. A claim about a sample cannot automatically be extended to a larger group. A sequence in time does not establish that the first event caused the second.
+A college extended library hours. Visits increased during the following exam week. The librarian says longer hours caused the increase. Exam preparation is another plausible explanation. The observed rise is supported, while the cause remains uncertain.
+Observation → Visits rose during exam week.\nClaim → Longer hours caused the rise.\nAlternative → More students were preparing for exams.\nUseful comparison → A similar exam week with normal hours.
+Read the question before revisiting the passage. For a main-idea question keep the author’s broader point. For an inference question prefer the narrowest claim actually supported by the evidence.
+An answer can repeat words from the passage while changing the strength of the claim. Compare its quantifiers with those in the original.
+Write one sentence that weakens the librarian’s conclusion and one that strengthens it. Keep both consistent with the original observation.
+Which statement is directly supported?|The recorded visit count increased.|Every student visited more often.|Longer hours were the only cause.|The passage reports a count increase but gives neither individual changes nor a controlled comparison.
+#Career Skills|Building evidence for a role|Evidence matrix
+A job description is a collection of responsibilities and constraints. Turn each important requirement into a claim you could support with a work sample, a design choice or a test. This makes it easier to prioritize your preparation.
+For each responsibility, write what an interviewer could reasonably ask you to demonstrate. Map it to your own contribution and an artifact you can show safely. If the evidence is missing, choose a small task that would create it.
+For a backend role requiring API and database experience, a candidate might show a request validation test and a unique booking constraint. If they have never tested concurrent requests, that is a specific preparation task.
+Requirement → Avoid duplicate registrations\nContribution → Added a uniqueness rule\nEvidence → Repeated registration test\nGap → Simultaneous requests not exercised\nNext step → Test two concurrent requests
+One well-explained feature can demonstrate multiple skills. Prefer a small, reproducible demo over a long list of tools with no account of what you built.
+Do not claim production usage, measured improvements or ownership that you cannot substantiate. Remove private records and keys from project examples.
+Select three lines from a role description. For each, write one personal contribution and one reproducible check. Turn the weakest row into a 45-minute practice plan.
+Which is the strongest evidence of handling duplicate input?|A repeatable test showing one saved record|A list of frameworks|A description of the homepage|The test connects the claimed behaviour to an observable result.
+#Programming Foundations|From requirements to a function contract|Pseudocode
+A function contract explains allowed inputs, promised outputs and effects on other data. Writing one before implementation surfaces choices that otherwise become accidental behaviour, especially when input is empty or repeated.
+For a function returning the first position of a value, specify zero-based indexing, the missing-value result and whether the input changes. A scan from left to right satisfies the first-match rule as soon as equality holds.
+In [6, 4, 6] a search for 6 returns 0. Searching for 4 returns 1. Searching for 7 returns −1 only after all positions have been checked. An empty input also returns −1.
+first_position(values, target):\n    for i from 0 to length(values)-1:\n        if values[i] == target: return i\n    return -1
+The worst case visits every item and the best case visits one. The scan keeps constant extra state. Building a reusable index may help if the same input receives many queries.
+Returning −1 inside the loop after the first mismatch rejects valid later matches. Returning 0 for a missing value collides with a real position.
+Write four tests covering empty input, a match at the start, a match at the end and duplicates. Then change the contract to return the last matching position.
+What should first_position([6, 4, 6], 6) return?|0|2|-1|The contract specifies the first zero-based match.
+#Operating Systems|Reasoning about scheduling timelines|Timeline
+A process can be ready, running or waiting for an event. The scheduler chooses among ready processes. A running process may finish, block for input or lose the CPU when its time slice expires.
+Round robin gives each ready process a bounded time slice. A process that still has CPU work after its slice goes to the back of the queue. Response time measures delay until the first run. Turnaround measures arrival to completion.
+A and B arrive at zero in that order with CPU bursts 5 and 3. Use a quantum of 2 and ignore context-switch overhead. A runs twice before B finishes at time 7. A needs one final unit and finishes at 8.
+0–2   A   remaining 3\n2–4   B   remaining 1\n4–6   A   remaining 1\n6–7   B   complete\n7–8   A   complete
+A smaller quantum can improve initial responsiveness but increases switching overhead. For CPU-only bursts, waiting equals turnaround minus CPU service. Subtract blocked time too if the process waits for I/O.
+A process whose remaining burst is shorter than the quantum releases the CPU immediately. Charging the unused time shifts every later completion.
+Repeat with a quantum of 3. Compare first response, waiting and turnaround for both processes. State how you treat context-switch time.
+What is B’s waiting time in the original timeline?|4|2|7|B completes at 7 and used the CPU for 3 time units. Its total ready-queue wait is 4.
+#Computer Networks|Following a request across layers|Packet path
+A web request needs an application protocol, a transport between endpoints and a network path across routers. Link-layer delivery moves data across one local hop. These layers answer different questions about destination and reliability.
+For a fresh HTTPS connection using TCP, the client obtains an address from DNS if needed, opens a TCP connection and establishes a protected TLS session. HTTP then describes what resource to request. Cached lookups and connection reuse can remove earlier work.
+A laptop sends a request to a server outside its subnet. Its local frame targets the gateway’s link address. The IP packet targets the server. A router chooses the next hop and encapsulates the packet for the next link.
+Name → DNS answer → destination IP\nTCP → ordered byte stream between ports\nTLS → protected session\nHTTP → request and response\nLink → delivery across one hop
+A reused connection avoids setup work and often reduces delay for small requests. Bandwidth limits bulk transfer while round-trip delay matters for short dependent exchanges. HTTP/3 uses QUIC instead of this TCP example.
+The next-hop address and final application destination describe different scopes. A successful name lookup alone does not show that the application is responding.
+Sketch the outgoing frame for a local gateway and the packet inside it. Mark where a DNS lookup failure and a server error appear along the path.
+Which layer delivers a frame to the next local hop?|Link layer|Application layer|Presentation layer|Link addressing handles delivery on one link before the next routing decision.
+#DBMS|Keys, dependencies and updates|Schema sketch
+A key identifies a row. A foreign key links a row to a valid row elsewhere. A functional dependency means that equal values of the determinant imply equal dependent values. Use dependencies to locate repeated facts and update anomalies.
+Consider registrations with student ID, name, event ID and attendance status. The student name depends on student ID alone. Attendance depends on both student and event. Keeping them together duplicates names for every event and risks inconsistent updates.
+Student 17 joins events 2 and 4. Renaming the student in a combined table requires two updates. Separating students and registrations allows one name change while preserving both attendance records.
+Students(student_id PK, name)\nEvents(event_id PK, title)\nRegistrations(student_id FK, event_id FK, status)\nPrimary key of Registrations = (student_id, event_id)
+Normalized tables reduce duplicated facts but may require joins. A composite key ordered by student then event can serve a student’s registrations well. An event-first index may help frequent attendance lists.
+A foreign key alone does not prevent the same pair being registered twice. Decide what identifies a registration and enforce that rule.
+Extend the design to allow several sessions per event. State whether a learner registers per event or per session before choosing the key.
+Which fields identify one registration in the original design?|Student ID and event ID|Student name only|Status only|A student can join multiple events and each event can have many students.
+#SQL|Counting rows without losing empty groups|SQL
+A join constructs rows before aggregation. When a report needs every course, including courses with no completions, start with courses and preserve their rows through a left join. Then decide exactly which column should be counted.
+A filter in the join condition decides which completions match. If nothing matches, the left course remains with null fields from the right. COUNT of a non-null child identifier counts real matches. COUNT of all rows also counts the preserved placeholder.
+Course A has two passed attempts and one failed attempt. B has only a failed attempt. Joining just passed attempts gives two rows for A and one null-extended row for B. Counting attempt IDs returns 2 and 0.
+SELECT c.id, COUNT(a.id) AS passed\nFROM courses AS c\nLEFT JOIN attempts AS a\n  ON a.course_id = c.id AND a.passed = TRUE\nGROUP BY c.id\nORDER BY c.id;
+The query counts attempts. To count different learners instead, use COUNT(DISTINCT a.user_id). Inspect the execution plan before adding an index because selectivity and data volume affect whether it helps.
+Moving a.passed = TRUE to WHERE removes the null-extended rows and loses courses with zero passes.
+Add a third course with no attempts. Predict the outputs of COUNT(*), COUNT(a.id) and COUNT(DISTINCT a.user_id) when one learner passes twice.
+What does COUNT(a.id) return for a course with no matching attempts?|0|1|NULL|COUNT of an expression skips nulls and returns zero when no non-null values remain.
+#APIs|Retries and idempotent requests|Request sequence
+A client can lose a response after the server has already committed its work. Retrying a creation request without a way to recognize the original operation can create duplicates. Idempotency gives repeated deliveries of a logical request the same intended effect.
+Generate a unique operation key once and reuse it for retries. Scope the key to the authenticated caller and operation. Bind it to the original payload. Record the business change and result atomically so a retry can recover the earlier response.
+A booking request creates record 42 and the connection closes. The same caller retries with the same key and payload. The service finds the completed operation and returns record 42. A different payload using that key should be rejected.
+Begin transaction\nClaim unique (caller, operation, key)\nIf completed and payload matches → return recorded result\nIf payload differs → reject reuse\nCreate booking and save result\nCommit
+Storing results costs space and requires an expiry policy. A unique constraint or equivalent synchronization handles simultaneous deliveries. External side effects require their own retry and reconciliation strategy.
+A fresh key on every retry makes each delivery appear unrelated. A key shared across callers can also expose another user’s response.
+Write checks for a repeated request, simultaneous requests, an altered payload and a retry after a network timeout. Define the expected number of saved bookings.
+Which value should a retry reuse for the same operation?|The original operation key|A fresh key every time|Another caller’s key|The original scoped key lets the service recognize the repeated delivery.
+#Statistics|Comparing averages with the same units|Calculation
+An average can summarize very different populations. A mean gives every observation equal weight. A median is the middle ordered observation. A rate compares a numerator to a denominator and needs its denominator preserved when populations are combined.
+To estimate overall accuracy across topics, add successful attempts and divide by all attempts. To describe the average topic regardless of volume, average the topic percentages. These are different questions and both are useful when labelled.
+A learner passes 9 of 10 array attempts and 1 of 2 graph attempts. The unweighted topic average is 70 percent. Overall attempt accuracy is 10 of 12, about 83.3 percent. The larger topic contributes more attempts.
+Array accuracy = 9/10 = 90%\nGraph accuracy = 1/2 = 50%\nMean topic rate = (90% + 50%)/2 = 70%\nOverall accuracy = (9+1)/(10+2) ≈ 83.3%
+Overall accuracy describes the observed mix. Equal weighting highlights smaller topics but tiny samples can be unstable. Report counts beside percentages to show how much evidence supports them.
+A topic with no attempts has no observed rate. Display it as unmeasured instead of assigning zero accuracy.
+Add a strings topic with 3 passes in 6 attempts. Compute both averages. Decide which one you would display beside a total attempts counter.
+What denominator belongs in the original overall attempt accuracy?|12|2|10|The overall rate includes ten array and two graph attempts.
+#UI State|Keeping search results current|Pseudocode
+A user interface has state that changes over time. The search text, request status and latest results can change independently. Start by describing the visible states such as idle, loading, success, empty and error.
+Network responses may arrive out of order. Associate each search with a sequence number. Apply a response only when its number still matches the latest request. Cancel older requests when possible to avoid unnecessary work.
+A learner types arr and then arrays. The second response arrives first and shows four matching lessons. A slow response for arr arrives later. Comparing request numbers keeps the more specific list on screen.
+on_search(text):\n    latest += 1\n    mine = latest\n    state = loading\n    result = await search(text)\n    if mine != latest: return\n    state = success(result) if result else empty
+Debouncing reduces requests but adds a small delay. Cancellation reduces waste. A sequence check still matters when a response finishes as cancellation occurs. Keep the input responsive throughout.
+An old failed request can overwrite a newer success just as easily as an old success. Check the request number on error and completion paths too.
+Draw a timeline with three searches returning in reverse order. Clear the input while the last response is pending and decide how to invalidate it.
+Which search result should win when responses arrive out of order?|The latest requested query|The last response to arrive|The longest list|User intent is determined by request order, independent of network completion order.
+#Machine Learning|Building a fair prediction baseline|Evaluation plan
+A prediction task needs a target, a decision time and the information available at that time. Suppose a practice coach estimates whether a learner will solve the next attempt. The verdict belongs to the future and cannot appear among the input features.
+Order attempts by time. Build each feature from earlier attempts only. Train on an early period and evaluate on a later one. Compare with a simple rule such as predicting the most frequent training outcome. Choose metrics that reflect how the prediction will be used.
+Of 100 later attempts, 80 pass. A baseline that always predicts pass achieves 80 percent accuracy but identifies none of the 20 failures. If the goal is offering hints to struggling learners, measure how many of those failures the model identifies.
+Features → previous attempts and prior topic success\nTarget → next attempt fails\nSplit → earlier training, later evaluation\nFailure recall = detected failures / actual failures\nPrecision = detected failures / all flagged attempts
+A lower threshold can identify more learners who need support but may interrupt more successful attempts. Compare both precision and recall on validation data and reserve a final period for evaluation.
+A feature computed from the learner’s entire history includes future outcomes. Recompute it as of each prediction time to prevent leakage.
+For 20 failures, a model flags 25 attempts and correctly identifies 15 failures. Compute precision and recall. Explain which error bothers a learner seeing too many hints.
+What is failure recall for the always-pass baseline above?|0%|80%|20%|It detects zero of the twenty actual failures.
+#Testing and Delivery|Designing tests around boundaries|Test matrix
+A requirement often divides inputs into groups with the same expected behaviour. Equivalence partitioning chooses a representative from each group. Boundary analysis adds values immediately around the points where behaviour changes.
+Suppose a study timer accepts whole minutes from 5 to 90 inclusive. Identify values below the minimum, valid values and values above the maximum. Also check missing, nonnumeric and fractional entries. State whether the form rejects them or the server returns a validation error.
+Try 4, 5 and 6 near the lower limit. Try 89, 90 and 91 near the upper limit. If the implementation accidentally uses a strict comparison at 90, the exact-boundary test catches it while ordinary valid examples pass.
+4 → reject     5 → accept     6 → accept\n89 → accept   90 → accept    91 → reject\n5.5 → reject  empty → reject\nSaved valid input → reload → same minutes
+Unit tests cover the validation rule quickly. Integration tests verify storage and error handling. A browser check covers what the user sees. A small set at each layer can isolate failures faster than a large collection of identical UI checks.
+Checking only the button state can miss a backend that accepts invalid data. Verify what was actually saved and that a failed edit preserves the previous valid setting.
+Change the maximum to 120. Update the matrix and write one regression test for an already-saved 90-minute session.
+Which input directly distinguishes less than 90 from less than or equal to 90?|90|89|91|The two predicates agree everywhere except at the boundary itself.

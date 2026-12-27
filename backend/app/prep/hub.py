@@ -10,12 +10,13 @@ from app.auth.accounts import sync_workspace
 from app.models.submission import SubmissionRecord
 from app.models.source_code import SubmissionSourceCode
 from app.models.profile import PlatformProfile
-from .store import prefs, Activity, Event, uid
+from .store import PracticeProblem, prefs, Activity, Event, uid
 from .catalog import EXERCISES, BANK, ROLES, TASKS, LANGUAGES, LESSONS, DESIGNS
 from .inbox import today, configured, TZ
 from .tutor import provider, explain
 from .runner import available, execute, review
 from .solutions import solution_for
+from .practice_sets import resolve, new_set
 
 router = APIRouter(prefix="/api/prep")
 TAGS = {
@@ -473,24 +474,120 @@ class PracticeInputs(BaseModel):
     topic: str
 
 
+class PersonalCase(BaseModel):
+    stdin: str = Field(max_length=4000)
+    expected: str = Field(min_length=1, max_length=2000)
+
+
+class PersonalExercise(BaseModel):
+    title: str = Field(min_length=1, max_length=110)
+    description: str = Field(min_length=1, max_length=9000)
+    cases: list[PersonalCase] = Field(min_length=1, max_length=8)
+
+
+def personal_view(row):
+    return dict(
+        id="own-" + row.id,
+        personal=True,
+        title=row.title,
+        topic="My problems",
+        description=row.description,
+        cases=row.cases,
+        expected=row.cases[0]["expected"],
+    )
+
+
+def personal_row(db, user, key):
+    row = (
+        db.query(PracticeProblem)
+        .filter_by(user_id=user.id, id=key.removeprefix("own-"))
+        .first()
+    )
+    if not row:
+        raise HTTPException(404, "Problem not found.")
+    return row
+
+
+@router.get("/my-problems")
+def my_problems(offset: int = 0, user=Depends(get_current_user), db=Depends(get_db)):
+    rows = (
+        db.query(PracticeProblem)
+        .filter_by(user_id=user.id)
+        .order_by(PracticeProblem.created.desc(), PracticeProblem.id.desc())
+        .offset(max(offset, 0))
+        .limit(13)
+        .all()
+    )
+    return {"items": [personal_view(row) for row in rows[:12]], "more": len(rows) > 12}
+
+
+@router.post("/my-problems")
+def add_problem(
+    req: PersonalExercise, user=Depends(get_current_user), db=Depends(get_db)
+):
+    if (
+        not req.title.strip()
+        or not req.description.strip()
+        or any(not c.expected.strip() for c in req.cases)
+    ):
+        raise HTTPException(
+            422, "Please enter a title, prompt and non-empty expected outputs."
+        )
+    row = PracticeProblem(
+        user_id=user.id,
+        title=req.title.strip(),
+        description=req.description.strip(),
+        cases=[dict(stdin=c.stdin, expected=c.expected.strip()) for c in req.cases],
+    )
+    db.add(row)
+    db.commit()
+    return personal_view(row)
+
+
+@router.delete("/my-problems/{key}")
+def delete_problem(key: str, user=Depends(get_current_user), db=Depends(get_db)):
+    db.delete(personal_row(db, user, key))
+    db.commit()
+    return {"deleted": True}
+
+
 def allowed(user, db, language, topic):
     event = target(db, user, prefs(db, user))
     if language not in LANGUAGES or language not in (
         (event.languages if event else []) or list(LANGUAGES)
     ):
         raise HTTPException(403, "This language is outside the active invitation.")
-    if topic not in EXERCISES:
+    if topic.startswith("own-"):
+        return topic, personal_view(personal_row(db, user, topic))
+    try:
+        return resolve(topic)
+    except KeyError:
         raise HTTPException(404, "Unknown task.")
+
+
+class FreshRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=70)
+    level: Literal["Easy", "Medium", "Hard"]
+
+
+@router.post("/fresh")
+def fresh(req: FreshRequest, user=Depends(get_current_user)):
+    try:
+        return new_set(req.topic, req.level)
+    except KeyError:
+        raise HTTPException(404, "Choose a coding topic.")
 
 
 @router.post("/practice-inputs")
 def practice_inputs(
     req: PracticeInputs, user=Depends(get_current_user), db=Depends(get_db)
 ):
-    allowed(user, db, req.language, req.topic)
+    _, spec = allowed(user, db, req.language, req.topic)
     if req.language in available():
         raise HTTPException(409, "Use the configured grading service.")
-    values = EXERCISES[req.topic]["cases"]
+    if spec.get("personal"):
+        return {"inputs": [c["stdin"] for c in spec["cases"]]}
+    values = spec["cases"]
     return {
         "inputs": [str(len(a)) + "\n" + " ".join(map(str, a)) + "\n" for a, _ in values]
     }
@@ -517,10 +614,46 @@ class Run(BaseModel):
     stdin: str = Field(default="", max_length=4000)
 
 
+def check_personal(req, cases):
+    # Use the same isolated runners and language policy. Never award activity
+    # for expected outputs supplied by the learner.
+    local = req.language in {"C", "C++"} and req.language not in available()
+    if req.action == "run":
+        cases = [{"stdin": req.stdin}]
+    if local and (not req.local_outputs or len(req.local_outputs) != len(cases)):
+        raise HTTPException(422, "Run all examples in your browser and retry.")
+    if not local and req.local_outputs is not None:
+        raise HTTPException(422, "Use the configured runner.")
+    for i, case in enumerate(cases):
+        out = (
+            local_result(req.local_outputs[i])
+            if local
+            else execute(req.code, case["stdin"], req.language)
+        )
+        if req.action == "run":
+            return out
+        actual = out.get("error", out.get("stdout", ""))
+        if "error" in out or actual.strip() != case["expected"]:
+            return dict(
+                **out,
+                accepted=False,
+                passed=i,
+                count=len(cases),
+                failed=i + 1,
+                failed_input=case["stdin"],
+                expected_output=case["expected"],
+                actual=actual,
+            )
+    return dict(**out, accepted=True, passed=len(cases), count=len(cases))
+
+
 @router.post("/run")
 def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
-    allowed(user, db, req.language, req.topic)
-    spec = EXERCISES[req.topic]
+    base, spec = allowed(user, db, req.language, req.topic)
+    if spec.get("personal"):
+        if req.action not in ("run", "submit"):
+            raise HTTPException(422, "Personal problems use your own test cases.")
+        return check_personal(req, spec["cases"])
     task = tuple(spec[k] for k in ("title", "desc", "method", "cost", "cases"))
     name, _, method, cost, cases = task
     if req.language != "JavaScript":
@@ -529,12 +662,10 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
             "Circular next greater": "Time O(n) · space O(1)",
             "Root to leaf sum": "Time O(n) · O(1) extra space using the input",
         }.get(spec["algorithm"], cost)
-    result = dict(
-        **review(req.code, spec["topic"], req.topic), method=method, cost=cost
-    )
+    result = dict(**review(req.code, spec["topic"], base), method=method, cost=cost)
     if req.action in ("review", "submit"):
         result.update(
-            reference=solution_for(req.topic, req.language),
+            reference=solution_for(base, req.language),
             reference_language=req.language,
             steps=spec["frames"],
         )
@@ -585,7 +716,7 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
             user_id=user.id,
             platform="coderecall",
             problem_id=req.topic,
-            problem_title=name,
+            problem_title=name + (" · Fresh practice" if base != req.topic else ""),
             problem_url="/#code",
             submission_id=key,
             language=req.language,

@@ -18,8 +18,8 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'profiles', label: 'My Profiles', icon: UserCheck },
     { id: 'submissions', label: 'My Submissions', icon: Database },
-    { id: 'search', label: 'Semantic Search', icon: Search },
-    { id: 'chat', label: 'Knowledge Chat', icon: MessageSquareCode },
+    { id: 'search', label: 'Find my code', icon: Search },
+    { id: 'chat', label: 'Ask my coach', icon: MessageSquareCode },
   ];
 
   const externalItems = [

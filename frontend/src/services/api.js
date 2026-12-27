@@ -141,8 +141,8 @@ export const vectorApi = {
 }
 
 export const ragApi = {
-  queryKnowledge: async (query, top_k = 10) => {
-    const res = await api.post('/api/rag/query', { query, top_k })
+  queryKnowledge: async (query, top_k = 10, signal, previous = '') => {
+    const res = await api.post('/api/rag/query', { query, top_k, previous }, {signal})
     return res.data
   },
 }

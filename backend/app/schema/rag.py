@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 class RAGQueryRequest(BaseModel):
     query: str = Field(..., description="Natural language question about personal competitive programming submissions.")
+    previous: str = Field(default="", max_length=1600)
     top_k: Optional[int] = Field(default=5, description="Maximum number of unique submission context sources to retrieve.")
 
 

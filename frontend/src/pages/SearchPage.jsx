@@ -34,10 +34,10 @@ const SearchPage = () => {
       const data = await vectorApi.searchKnowledge(searchQuery.trim(), 20);
       setResults(data);
       if (data.total_results === 0) {
-        setStatusMsg('No matching vectors found for your query. Try indexing your submissions first!');
+        setStatusMsg('No matches yet. Try refreshing your saved submissions.');
       }
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to execute semantic search.';
+      const msg = err.response?.data?.detail || 'Search failed. Please try again.';
       setError(msg);
     } finally {
       setSearching(false);
@@ -133,7 +133,7 @@ const SearchPage = () => {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <Sparkles size={24} color="#5848d4" />
-            <h1 style={styles.title}>Semantic search</h1>
+            <h1 style={styles.title}>Find my code</h1>
           </div>
           <p style={styles.subtitle}>
             Describe an approach to find similar submissions.
@@ -147,7 +147,7 @@ const SearchPage = () => {
           style={{ background: '#4f46e5' }}
         >
           <Database size={16} className={indexingAll ? 'spin' : ''} />
-          <span>{indexingAll ? 'Indexing Code...' : 'Index All Submissions'}</span>
+          <span>{indexingAll ? 'Refreshing...' : 'Refresh my code'}</span>
         </button>
       </div>
 
@@ -219,7 +219,7 @@ const SearchPage = () => {
             <div className="glass-panel" style={styles.emptyCard}>
               <Code size={36} color="var(--muted)" />
               <p style={{ marginTop: '0.75rem', color: 'var(--muted)', maxWidth: '500px' }}>
-                {results.message || 'No matching submission vectors found above the similarity threshold. Try indexing your submissions or broadening your query!'}
+                {results.message || 'Try fewer words or refresh your saved submissions.'}
               </p>
             </div>
           ) : (

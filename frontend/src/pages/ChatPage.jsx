@@ -2,23 +2,23 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import React, { useState, useRef, useEffect } from 'react'
 import {
-  MessageSquareCode,
-  Send,
+  ArrowUp,
+  ArrowDown,
+  Copy,
+  Check,
   Sparkles,
-  Bot,
-  User as UserIcon,
   RefreshCw,
+  Square,
+  History,
+  SquarePen,
+  Trash2,
+  BookOpen,
+  Route,
+  Code2,
+  Lightbulb,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ragApi } from '../services/api'
-
-const SAMPLE_QUESTIONS = [
-  'How did I approach binary search?',
-  'What mistakes do I make in graph problems?',
-  'How can I improve my greedy solutions?',
-  'What is my approach to prefix sums?',
-]
-
 // Clean up stray emphasis left by some providers only in prose nodes.
 // Code spans, code fences and arithmetic are preserved.
 function tidyAnswer() {
@@ -35,484 +35,402 @@ function tidyAnswer() {
     walk(tree)
   }
 }
-const ChatPage = () => {
-  const { user } = useAuth()
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'assistant',
-      text: `Hi ${user?.full_name?.split(' ')[0] || user?.username || 'there'}! Which topic or submission would you like to revisit?`,
-      sources: [],
-      timestamp: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    },
-  ])
-  const [inputQuery, setInputQuery] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
-  const thread = useRef()
-  useEffect(() => {
-    const box = thread.current
-    if (box) box.scrollTop = box.lastElementChild?.offsetTop - box.offsetTop - 8
-  }, [messages, loading])
-  const handleSend = async (e, customQuery = null) => {
-    if (e) e.preventDefault()
-    const queryText = customQuery || inputQuery
-    if (!queryText.trim() || loading) return
-
-    const userTimestamp = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-
-    const userMessage = {
-      id: Date.now(),
-      sender: 'user',
-      text: queryText.trim(),
-      timestamp: userTimestamp,
-    }
-
-    setMessages((prev) => [...prev, userMessage])
-    setInputQuery('')
-    setLoading(true)
-    setError('')
-
+const prompts = [
+  [
+    Route,
+    'Plan my practice',
+    'Which topic should I work on next based on my submissions?',
+  ],
+  [Code2, 'Review my approach', 'How did I approach binary search?'],
+  [Lightbulb, 'Spot a pattern', 'What mistakes do I make in graph problems?'],
+  [BookOpen, 'Improve a solution', 'How can I improve my greedy solutions?'],
+]
+function Clipboard({ text, label = 'Copy answer' }) {
+  const [status, set] = useState('')
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text)
+          set('Copied')
+        } catch {
+          set('Select text to copy')
+        }
+        setTimeout(() => set(''), 2000)
+      }}
+    >
+      {status === 'Copied' ? <Check size={15} /> : <Copy size={15} />}
+      {status || label}
+    </button>
+  )
+}
+const markdown = {
+  img: () => null,
+  a: ({ href, children }) =>
+    /^https?:\/\//i.test(href || '') ? (
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    ) : (
+      <span>{children}</span>
+    ),
+  pre: ({ children }) => (
+    <div className="snippet">
+      <div>
+        <span>
+          {children?.props?.className?.replace('language-', '') || 'Code'}
+        </span>
+        <Clipboard
+          label="Copy code"
+          text={String(children?.props?.children || '')}
+        />
+      </div>
+      <pre>{children}</pre>
+    </div>
+  ),
+  table: ({ children }) => (
+    <div className="scrollTable">
+      <table>{children}</table>
+    </div>
+  ),
+}
+const Answer = React.memo(function Answer({ msg }) {
+  return (
+    <article className="coachReply">
+      <div className="byCoach">
+        <Sparkles size={17} />
+        CodeRecall
+      </div>
+      <div className="mentorText">
+        <Markdown
+          skipHtml
+          remarkPlugins={[remarkGfm, tidyAnswer]}
+          components={markdown}
+        >
+          {msg.text}
+        </Markdown>
+      </div>
+      <div className="responseTools">
+        <Clipboard text={msg.text} />
+        {msg.sources?.length > 0 && (
+          <details>
+            <summary>
+              {msg.sources.length} related submission
+              {msg.sources.length > 1 ? 's' : ''}
+            </summary>
+            {msg.sources.map((s, i) => (
+              <p key={i}>
+                <b>{s.problem_title}</b> · {s.platform} · {s.language} · #
+                {s.submission_id}
+                {!s.has_source_code ? ' · Result only' : ''}
+              </p>
+            ))}
+          </details>
+        )}
+      </div>
+    </article>
+  )
+})
+function blank() {
+  return { id: Date.now(), messages: [] }
+}
+export default function ChatPage() {
+  const { user } = useAuth(),
+    key = user.id + '|coach-v1'
+  const [saved, update] = useState(() => {
     try {
-      const data = await ragApi.queryKnowledge(queryText.trim(), 5)
-
-      const assistantMessage = {
-        id: Date.now() + 1,
-        sender: 'assistant',
-        text: data.answer,
-        sources: data.sources || [],
-        retrievalCount: data.retrieval_count || 0,
-        hasRelevantContext: data.has_relevant_context,
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      }
-
-      setMessages((prev) => [...prev, assistantMessage])
-    } catch (err) {
-      const detail = err.response?.data?.detail
-      let msg = 'Failed to generate answer from backend.'
-      if (typeof detail === 'string') {
-        msg = detail
-      } else if (detail && typeof detail === 'object') {
-        msg = JSON.stringify(detail)
-      } else if (err.message) {
-        msg = err.message
-      }
-      setError(msg)
-
-      const errorMessage = {
-        id: Date.now() + 1,
-        sender: 'assistant',
-        isError: true,
-        text: `Error: ${msg}`,
-        sources: [],
-        timestamp: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      }
-      setMessages((prev) => [...prev, errorMessage])
+      return JSON.parse(sessionStorage.getItem(key)) || []
+    } catch {
+      return []
+    }
+  })
+  const [current, set] = useState(() => saved[0] || blank()),
+    [query, type] = useState(''),
+    [busy, wait] = useState(false),
+    [history, toggle] = useState(false),
+    [down, more] = useState(false)
+  const log = useRef(),
+    area = useRef(),
+    req = useRef(),
+    latest = useRef(),
+    scroll = useRef(true)
+  const { messages } = current
+  useEffect(() => () => req.current?.abort(), [])
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        key,
+        JSON.stringify(
+          saved.map((s) => ({ ...s, messages: s.messages.slice(-30) })),
+        ),
+      )
+    } catch {
+      try {
+        sessionStorage.removeItem(key)
+      } catch {}
+    }
+  }, [key, saved])
+  useEffect(() => {
+    let t = area.current
+    t.style.height = 'auto'
+    t.style.height = t.scrollHeight + 'px'
+  }, [query])
+  function position() {
+    const b = log.current
+    more(b.scrollHeight - b.clientHeight - b.scrollTop > 90)
+  }
+  useEffect(() => {
+    const b = log.current
+    if (scroll.current && latest.current)
+      b.scrollTop = latest.current.offsetTop - 16
+    scroll.current = true
+    position()
+    const ro = new ResizeObserver(position)
+    ro.observe(b)
+    return () => ro.disconnect()
+  }, [messages, busy])
+  function change(next) {
+    req.current?.abort()
+    req.current = null
+    wait(false)
+    type('')
+    toggle(false)
+    set(next)
+  }
+  function save(rows) {
+    const next = { id: current.id, messages: rows }
+    set(next)
+    update((old) => [next, ...old.filter((s) => s.id !== next.id)].slice(0, 8))
+  }
+  async function send(raw, again = false) {
+    const q = raw.trim()
+    if (!q || busy || req.current) return
+    const before = again ? messages.slice(0, -2) : messages
+    const rows = [...before, { me: true, text: q }]
+    const previous = before
+      .filter((m, i) => m.me && before[i + 1] && !before[i + 1].error)
+      .slice(-2)
+      .map((m) => m.text.slice(0, 680))
+      .join('\n')
+    const control = new AbortController()
+    req.current = control
+    type('')
+    wait(true)
+    set({ id: current.id, messages: rows })
+    toggle(false)
+    area.current.focus()
+    try {
+      const data = await ragApi.queryKnowledge(q, 5, control.signal, previous)
+      if (!control.signal.aborted)
+        save([...rows, { text: data.answer, sources: data.sources }])
+    } catch (e) {
+      if (!control.signal.aborted)
+        save([
+          ...rows,
+          {
+            error: true,
+            text:
+              typeof e.response?.data?.detail === 'string'
+                ? e.response.data.detail
+                : 'Could not reach your coach. Check your connection and retry.',
+          },
+        ])
     } finally {
-      setLoading(false)
+      if (req.current === control) {
+        req.current = null
+        wait(false)
+      }
     }
   }
-
+  function stop() {
+    req.current?.abort()
+    req.current = null
+    wait(false)
+    save([...messages, { error: true, text: 'Response stopped.' }])
+  }
   return (
-    <div style={styles.container}>
-      {/* Page Header Banner */}
-      <div className="glass-panel" style={styles.headerBanner}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-          <div style={styles.iconBox}>
-            <MessageSquareCode size={24} color="#5848d4" />
-          </div>
-          <div>
-            <h1 style={styles.title}>Knowledge chat</h1>
-            <p style={styles.subtitle}>
-              Ask questions about your saved solutions and practice history.
-            </p>
-          </div>
-        </div>
-
-        <div style={styles.statusBadge}>
-          <Sparkles size={14} color="#08735c" />
-          <span>Practice coach</span>
-        </div>
-      </div>
-
-      {/* Main Chat Panel */}
-      <div className="glass-panel" style={styles.chatPanel}>
-        {/* Messages Container */}
-        <div
-          ref={thread}
-          role="log"
-          style={{ ...styles.messagesContainer, position: 'relative' }}
+    <div
+      className="coach"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') toggle(false)
+      }}
+    >
+      <div className="coachNav">
+        <button aria-expanded={history} onClick={() => toggle(!history)}>
+          <History size={17} />
+          Recent
+        </button>
+        <button
+          onClick={() => {
+            change(blank())
+            area.current.focus()
+          }}
         >
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              style={{
-                ...styles.messageRow,
-                justifyContent:
-                  msg.sender === 'user' ? 'flex-end' : 'flex-start',
-              }}
-            >
-              {msg.sender === 'assistant' && (
-                <div style={styles.botAvatar}>
-                  <Bot size={18} color="#5848d4" />
+          <SquarePen size={16} />
+          New chat
+        </button>
+        {history && (
+          <>
+            <button
+              className="historyShade"
+              aria-label="Close recent chats"
+              onClick={() => toggle(false)}
+            />
+            <div className="historyList">
+              <b>Recent chats</b>
+              <small>Up to 8 chats in this tab · Last 15 exchanges each</small>
+              {saved.length === 0 && <p>No saved conversations yet.</p>}
+              {saved.map((s) => (
+                <div key={s.id}>
+                  <button onClick={() => change(s)}>
+                    {s.messages[0].text}
+                  </button>
+                  <button
+                    aria-label="Delete chat"
+                    onClick={() => {
+                      update(saved.filter((x) => x.id !== s.id))
+                      if (s.id === current.id) change(blank())
+                    }}
+                  >
+                    <Trash2 size={15} />
+                  </button>
                 </div>
-              )}
-
-              <div
-                style={{
-                  ...styles.messageBubble,
-                  ...(msg.sender === 'user'
-                    ? styles.userBubble
-                    : styles.assistantBubble),
-                  ...(msg.isError ? styles.errorBubble : {}),
-                }}
-              >
-                {msg.sender === 'assistant' && !msg.isError ? (
-                  <div className="mentorText">
-                    <Markdown
-                      skipHtml
-                      remarkPlugins={[remarkGfm, tidyAnswer]}
-                      components={{
-                        img: () => null,
-                        a: ({ href, children }) =>
-                          /^https?:\/\//i.test(href || '') ? (
-                            <a
-                              href={href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {children}
-                            </a>
-                          ) : (
-                            <span>{children}</span>
-                          ),
-                      }}
-                    >
-                      {msg.text}
-                    </Markdown>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+      <div
+        className="coachLog"
+        role="log"
+        aria-label="Conversation"
+        ref={log}
+        onScroll={() => {
+          position()
+          if (busy)
+            scroll.current =
+              log.current.scrollHeight -
+                log.current.clientHeight -
+                log.current.scrollTop <
+              100
+        }}
+      >
+        {!messages.length ? (
+          <div className="welcomeCoach">
+            <span>
+              <Sparkles size={25} />
+            </span>
+            <h1>What would you like to work on?</h1>
+            <p>Ask about your code, past attempts or what to practise next.</p>
+            <div className="coachTopics">
+              {prompts.map(([Icon, label, q]) => (
+                <button key={label} onClick={() => send(q)}>
+                  <Icon size={19} />
+                  <span>
+                    <b>{label}</b>
+                    {q}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="thread">
+            {messages.map((m, i) => (
+              <div ref={i === messages.length - 1 ? latest : null} key={i}>
+                {m.me ? (
+                  <div className="myQuestion">{m.text}</div>
+                ) : m.error ? (
+                  <div className="coachError" role="alert">
+                    {m.text}
+                    {i === messages.length - 1 && (
+                      <button onClick={() => send(messages[i - 1].text, true)}>
+                        <RefreshCw size={15} />
+                        Retry
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <div style={styles.messageText}>{msg.text}</div>
+                  <Answer msg={m} />
                 )}
-
-                <div
-                  style={{
-                    ...styles.timestamp,
-                    color: msg.sender === 'user' ? '#edebff' : 'var(--muted)',
-                  }}
-                >
-                  {msg.timestamp}
-                </div>
               </div>
-
-              {msg.sender === 'user' && (
-                <div style={styles.userAvatar}>
-                  <UserIcon size={18} color="#fff" />
-                </div>
-              )}
-            </div>
-          ))}
-
-          {loading && (
-            <div style={{ ...styles.messageRow, justifyContent: 'flex-start' }}>
-              <div style={styles.botAvatar}>
-                <Bot size={18} color="#5848d4" />
+            ))}
+            {busy && (
+              <div role="status" className="byCoach">
+                <Sparkles size={17} />
+                Reviewing your submissions…
               </div>
-              <div
-                style={{
-                  ...styles.messageBubble,
-                  ...styles.assistantBubble,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.6rem',
-                }}
-              >
-                <RefreshCw size={16} className="spin" color="#5848d4" />
-                <span style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
-                  Reviewing your submissions…
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Preset Sample Suggestions */}
-        <div style={styles.samplesRow}>
-          <span
-            style={{
-              fontSize: '0.78rem',
-              color: 'var(--muted)',
-              fontWeight: '600',
-            }}
-          >
-            Try a question
-          </span>
-          {SAMPLE_QUESTIONS.map((q, idx) => (
-            <button
-              key={idx}
-              disabled={loading}
-              onClick={(e) => {
-                setInputQuery(q)
-                handleSend(e, q)
-              }}
-              style={styles.sampleChip}
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-
-        {/* Input Bar */}
-        <form onSubmit={(e) => handleSend(e)} style={styles.inputForm}>
-          <input
-            type="text"
-            placeholder="Ask about a submission or topic…"
-            value={inputQuery}
-            onChange={(e) => setInputQuery(e.target.value)}
-            disabled={loading}
-            className="input-field"
-            style={{ paddingRight: '3.5rem', fontSize: '0.92rem' }}
-          />
-          <button
-            type="submit"
-            aria-label="Send question"
-            className="btn-primary"
-            disabled={loading || !inputQuery.trim()}
-            style={styles.sendBtn}
-          >
-            {loading ? (
-              <RefreshCw size={16} className="spin" />
-            ) : (
-              <Send size={16} />
             )}
+          </div>
+        )}
+      </div>
+      <div className="writeCoach">
+        {down && messages.length > 0 && (
+          <button
+            aria-label="Jump to latest"
+            className="toLatest"
+            onClick={() =>
+              log.current.scrollTo({
+                top: log.current.scrollHeight,
+                behavior: 'smooth',
+              })
+            }
+          >
+            <ArrowDown size={19} />
           </button>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            send(query)
+          }}
+        >
+          <textarea
+            rows={1}
+            aria-label="Ask your coach"
+            ref={area}
+            maxLength={6000}
+            value={query}
+            placeholder="Ask about your code or practice…"
+            onChange={(e) => type(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === 'Enter' &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault()
+                send(query)
+              }
+            }}
+          />
+          {busy ? (
+            <button
+              type="button"
+              key="stop"
+              aria-label="Stop response"
+              onClick={stop}
+            >
+              <Square size={15} fill="currentColor" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              key="submit"
+              aria-label="Send message"
+              disabled={!query.trim()}
+            >
+              <ArrowUp size={20} strokeWidth={2.6} />
+            </button>
+          )}
         </form>
+        <small>
+          Check important details against your submissions.
+          <span> Shift + Enter for a new line.</span>
+        </small>
       </div>
     </div>
   )
 }
-
-const styles = {
-  container: {
-    padding: '2rem',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1.25rem',
-    height: 'calc(100dvh - 69px)',
-    minHeight: '650px',
-  },
-  headerBanner: {
-    padding: '1.25rem 2rem',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '1rem',
-    flexWrap: 'wrap',
-  },
-  iconBox: {
-    width: '42px',
-    height: '42px',
-    borderRadius: '10px',
-    background: 'var(--pale)',
-    border: '1px solid #dcd7ff',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: '1.5rem',
-    fontWeight: '800',
-    color: 'var(--ink)',
-  },
-  subtitle: {
-    fontSize: '0.85rem',
-    color: 'var(--muted)',
-    marginTop: '0.15rem',
-  },
-  statusBadge: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.4rem',
-    background: 'rgba(16, 185, 129, 0.12)',
-    border: '1px solid rgba(16, 185, 129, 0.3)',
-    padding: '0.4rem 0.85rem',
-    borderRadius: '20px',
-    fontSize: '0.8rem',
-    color: '#08735c',
-    fontWeight: '600',
-  },
-  chatPanel: {
-    flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    padding: '1.25rem',
-    gap: '1rem',
-  },
-  messagesContainer: {
-    flex: 1,
-    overflowY: 'auto',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1.25rem',
-    paddingRight: '0.5rem',
-  },
-  messageRow: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '0.75rem',
-  },
-  botAvatar: {
-    width: '34px',
-    height: '34px',
-    borderRadius: '50%',
-    background: 'var(--pale)',
-    border: '1px solid #dcd7ff',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  userAvatar: {
-    width: '34px',
-    height: '34px',
-    borderRadius: '50%',
-    background: '#4f46e5',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  messageBubble: {
-    maxWidth: 'min(88%, 760px)',
-    minWidth: 0,
-    padding: '0.9rem 1.2rem',
-    borderRadius: '14px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.5rem',
-    lineHeight: '1.5',
-    fontSize: '0.9rem',
-  },
-  userBubble: {
-    background: '#4f46e5',
-    color: '#ffffff',
-    borderBottomRightRadius: '2px',
-  },
-  assistantBubble: {
-    background: 'var(--paper)',
-    border: '1px solid var(--line)',
-    color: 'var(--ink)',
-    borderBottomLeftRadius: '2px',
-  },
-  errorBubble: {
-    background: '#fff0f1',
-    border: '1px solid rgba(239, 68, 68, 0.3)',
-    color: '#ba334f',
-  },
-  messageText: {
-    whiteSpace: 'pre-wrap',
-  },
-  timestamp: {
-    fontSize: '0.7rem',
-    color: 'var(--muted)',
-    alignSelf: 'flex-end',
-    marginTop: '0.25rem',
-  },
-  sourcesBox: {
-    marginTop: '0.5rem',
-    paddingTop: '0.65rem',
-    borderTop: '1px solid var(--line)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.5rem',
-  },
-  sourcesHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.4rem',
-    fontSize: '0.78rem',
-    fontWeight: '700',
-    color: '#5141c4',
-  },
-  sourcesGrid: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.4rem',
-  },
-  sourceChip: {
-    background: 'var(--paper)',
-    border: '1px solid var(--line)',
-    borderRadius: '6px',
-    padding: '0.5rem 0.75rem',
-    fontSize: '0.78rem',
-  },
-  sourceTitle: {
-    fontWeight: '600',
-    color: 'var(--ink)',
-  },
-  sourceMeta: {
-    fontSize: '0.72rem',
-    color: 'var(--muted)',
-    display: 'flex',
-    gap: '0.4rem',
-    marginTop: '0.15rem',
-  },
-  noContextBadge: {
-    marginTop: '0.4rem',
-    padding: '0.35rem 0.65rem',
-    borderRadius: '6px',
-    background: 'rgba(245, 158, 11, 0.1)',
-    border: '1px solid rgba(245, 158, 11, 0.25)',
-    color: '#975111',
-    fontSize: '0.75rem',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.4rem',
-  },
-  samplesRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-    flexWrap: 'wrap',
-    paddingTop: '0.5rem',
-    borderTop: '1px solid var(--line)',
-  },
-  sampleChip: {
-    background: 'var(--paper)',
-    border: '1px solid var(--line)',
-    color: '#5141c4',
-    fontSize: '0.78rem',
-    padding: '0.25rem 0.65rem',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    transition: 'all 0.2s',
-  },
-  inputForm: {
-    position: 'relative',
-    display: 'flex',
-    alignItems: 'center',
-  },
-  sendBtn: {
-    position: 'absolute',
-    right: '0.4rem',
-    top: '50%',
-    transform: 'translateY(-50%)',
-    padding: '0.45rem 0.75rem',
-  },
-}
-
-export default ChatPage

@@ -183,7 +183,7 @@ with TemporaryDirectory() as tmp:
             for nav, view in [
                 ("Statistics", "history"),
                 ("Public profiles", "friends"),
-                ("Semantic search", "search"),
+                ("Find my code", "search"),
                 ("Submissions", "submissions"),
                 ("My goals", "goals-workspace"),
             ]:
@@ -191,7 +191,7 @@ with TemporaryDirectory() as tmp:
                     has_text=nav
                 ).first.click()
                 shot(view)
-            click("Knowledge chat")
+            click("Ask my coach")
             assert "Phase 4 Retrieval Mode" not in p.locator("body").inner_text()
             # Synthetic response for the renderer. No model credentials needed.
             msg = "### My Approach\n\n- **Range check**\n- ***Try this***\n\n```js\nconst area = w * h;\n```"
@@ -199,10 +199,10 @@ with TemporaryDirectory() as tmp:
                 "**/api/rag/query",
                 lambda route: route.fulfill(json={"answer": msg, "sources": []}),
             )
-            p.get_by_placeholder("Ask about a submission or topic…").fill(
+            p.get_by_placeholder("Ask about your code or practice…").fill(
                 "Review the range check"
             )
-            p.get_by_role("button", name="Send question").click()
+            p.get_by_role("button", name="Send message").click()
             p.locator(".mentorText h3").wait_for()
             assert "***" not in p.locator(".mentorText").last.inner_text()
             assert "w * h" in p.locator(".mentorText pre").inner_text()
@@ -211,7 +211,7 @@ with TemporaryDirectory() as tmp:
             click("Mock rounds")
             p.get_by_label("Round topic").select_option("SQL")
             assert p.get_by_label("Round topic").input_value() == "SQL"
-            click("Knowledge chat")
+            click("Ask my coach")
             click("Opportunities")
             assert p.get_by_text("Connect Gmail", exact=True).is_disabled()
             assert not p.get_by_label("Allow Gmail invitation checks").is_checked()

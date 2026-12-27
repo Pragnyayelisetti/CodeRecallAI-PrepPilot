@@ -189,7 +189,7 @@ with TemporaryDirectory() as tmp:
             p.reload()
             p.get_by_label("Find courses").fill("aptitude")
             button("Quantitative Aptitude").click()
-            p.get_by_text("1 of 14 modules done", exact=False).wait_for()
+            p.get_by_text("1 of 15 modules done", exact=False).wait_for()
             click("← All courses")
             p.get_by_label("Find courses").fill("Dijkstra")
             button("Graphs").click()
