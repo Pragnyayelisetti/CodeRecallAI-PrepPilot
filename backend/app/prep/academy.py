@@ -44,12 +44,49 @@ for line in (
             why,
         )
 
+
+def textbook():
+    chapters = {}
+    text = Path(__file__).with_name("readings.txt").read_text(encoding="utf-8")
+    for block in text.strip().removeprefix("#").split("\n#"):
+        header, lesson, concept, example, code, tradeoff, trap, practice, quiz = (
+            block.strip().splitlines()
+        )
+        subject, title, language = header.split("|")
+        question, correct, b, c, why = quiz.split("|")
+        opts = [correct, b, c]
+        Random(subject + title).shuffle(opts)
+        unit = dict(
+            title=title,
+            reading=True,
+            language=language,
+            lesson=lesson,
+            concept=concept,
+            sample=example,
+            snippet=code.replace("\\n", "\n"),
+            tradeoff=tradeoff,
+            trap=trap,
+            apply=practice,
+            question=question,
+            options=opts,
+        )
+        chapters.setdefault(subject, []).append((unit, correct, why))
+    return chapters
+
+
+chapters = textbook()
+for subject in COURSES:
+    # Preserve existing exercise order and keys. The reader groups lessons first.
+    for unit, correct, why in chapters[subject]:
+        add(subject, unit, correct, why)
 for subject, keys in BANK.items():
     COURSES[subject] = dict(
         area="Coding",
         project=f"Choose two unsolved {subject} problems. Implement both in the lab, then explain your invariants, runtime and memory costs. Add one test case that defeats your first approach. Record the two titles, results and what you changed.",
         units=[],
     )
+    for unit, correct, why in chapters[subject]:
+        add(subject, unit, correct, why)
     for k in keys:
         problem = EXERCISES[k]
         a, expected = problem["cases"][0]

@@ -595,9 +595,7 @@ body {
   .legacy :is(input, form, div) {
     min-width: 0;
   }
-  .legacy[data-view='chat'] > div {
-    min-height: 820px !important;
-  }
+
   .legacy[data-view='chat'] form {
     flex-wrap: nowrap;
   }

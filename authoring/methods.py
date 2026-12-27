@@ -3903,3 +3903,785 @@ def solve_224(a, n):
             diag = old
         tick(i, dp[n - 1])
     return dp[n - 1]
+
+# "Arrays|Uphill commute"
+def solve_225(a, n):
+    runValue = 1
+    bestValue = 1
+    for i in range(1, n):
+        if a[i] > a[i - 1]:
+            runValue += 1
+        else:
+            runValue = 1
+        bestValue = max(bestValue, runValue)
+        tick(i, bestValue)
+    return bestValue
+
+# "Arrays|Balancing point"
+def solve_226(a, n):
+    leftValue = 0
+    rightValue = 0
+    ansValue = 0
+    for i in range(n):
+        rightValue += a[i]
+    for i in range(n):
+        rightValue -= a[i]
+        if leftValue == rightValue:
+            ansValue += 1
+        tick(i, ansValue)
+        leftValue += a[i]
+    return ansValue
+
+# "Arrays|Carousel score"
+def solve_227(a, n):
+    totalValue = 0
+    score = 0
+    for i in range(n):
+        totalValue += a[i]
+        score += i * a[i]
+    bestValue = score
+    for j in range(1, n):
+        score += totalValue - n * a[n - j]
+        bestValue = max(bestValue, score)
+        tick(n - j, bestValue)
+    return bestValue
+
+# "Hashing|One-time visitors"
+def solve_228(a, n):
+    seen = table(n)
+    ansValue = 0
+    for i in range(n):
+        x = a[i]
+        seen[x] += 1
+        if seen[x] == 1:
+            ansValue += 1
+        if seen[x] == 2:
+            ansValue -= 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Hashing|Full crates"
+def solve_229(a, n):
+    f = vec(5)
+    ansValue = 0
+    for i in range(n):
+        r = a[i] % 5
+        ansValue += f[(5 - r) % 5]
+        f[r] += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Hashing|Radio towers"
+def solve_230(a, n):
+    f = table(n)
+    s = table(n)
+    ansValue = 0
+    for i in range(n):
+        x = a[i]
+        ansValue += i * f[x] - s[x]
+        s[x] += i
+        f[x] += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Binary Search|Above freezing"
+def solve_231(a, n):
+    lo = 0
+    hi = n
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] > 0:
+            hi = mid
+        else:
+            lo = mid + 1
+        tick(mid, hi)
+    return n - lo
+
+# "Binary Search|Research impact"
+def solve_232(a, n):
+    lo = 0
+    hi = n
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] >= n - mid:
+            hi = mid
+        else:
+            lo = mid + 1
+        tick(mid, hi)
+    return n - lo
+
+# "Binary Search|Median delivery gap"
+def solve_233(a, n):
+    lo = 0
+    hi = a[n - 1] - a[0]
+    rankValue = (n * (n - 1) + 2) // 4
+    while lo < hi:
+        mid = (lo + hi) // 2
+        leftValue = 0
+        countValue = 0
+        for i in range(n):
+            while a[i] - a[leftValue] > mid:
+                leftValue += 1
+            countValue += i - leftValue
+        if countValue >= rankValue:
+            hi = mid
+        else:
+            lo = mid + 1
+        tick(n - 1, hi)
+    return lo
+
+# "Dynamic Programming|Stepping stones"
+def solve_234(a, n):
+    prevValue = 0
+    curr = 0
+    for i in range(1, n):
+        v = min(prevValue, curr) + a[i]
+        prevValue = curr
+        curr = v
+        tick(i, curr)
+    return curr
+
+# "Dynamic Programming|Wave detector"
+def solve_235(a, n):
+    up = 1
+    down = 1
+    for i in range(1, n):
+        if a[i] > a[i - 1]:
+            up = down + 1
+        if a[i] < a[i - 1]:
+            down = up + 1
+        tick(i, max(up, down))
+    return max(up, down)
+
+# "Dynamic Programming|Token duel"
+def solve_236(a, n):
+    dp = vec(n)
+    for k in range(n):
+        i = n - 1 - k
+        dp[i] = a[i]
+        for j in range(i + 1, n):
+            dp[j] = max(a[i] - dp[j], a[j] - dp[j - 1])
+        tick(i, dp[n - 1])
+    return dp[n - 1]
+
+# "Graphs|Mutual follows"
+def solve_237(a, n):
+    ansValue = 0
+    for i in range(n):
+        if i < a[i] and a[a[i]] == i:
+            ansValue += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Graphs|Routes home"
+def solve_238(a, n):
+    head = vec(n)
+    linkValue = vec(n)
+    q = vec(n)
+    seen = vec(n)
+    for i in range(n):
+        linkValue[i] = head[a[i]]
+        head[a[i]] = i + 1
+    seen[0] = 1
+    sizeValue = 1
+    k = 0
+    while k < sizeValue:
+        x = q[k]
+        k += 1
+        j = head[x]
+        while j > 0:
+            y = j - 1
+            if seen[y] == 0:
+                seen[y] = 1
+                q[sizeValue] = y
+                sizeValue += 1
+            j = linkValue[y]
+        tick(x, sizeValue)
+    return sizeValue
+
+# "Graphs|Longest relay loop"
+def solve_239(a, n):
+    stamp = vec(n)
+    clockValue = 1
+    bestValue = 0
+    for i in range(n):
+        startValue = clockValue
+        x = i
+        while stamp[x] == 0:
+            stamp[x] = clockValue
+            clockValue += 1
+            x = a[x]
+        if stamp[x] >= startValue:
+            bestValue = max(bestValue, clockValue - stamp[x])
+        tick(i, bestValue)
+    return bestValue
+
+# "Stacks|Recover the subtotal"
+def solve_240(a, n):
+    s = vec(n)
+    k = 0
+    ansValue = 0
+    for i in range(n):
+        if a[i] > 0:
+            s[k] = a[i]
+            k += 1
+            ansValue += a[i]
+        elif k > 0:
+            k -= 1
+            ansValue -= s[k]
+        tick(i, ansValue)
+    return ansValue
+
+# "Stacks|West-facing windows"
+def solve_241(a, n):
+    s = vec(n)
+    k = 0
+    ansValue = 0
+    for i in range(n):
+        while k > 0 and a[s[k - 1]] <= a[i]:
+            k -= 1
+        if k > 0:
+            ansValue += i - s[k - 1]
+        s[k] = i
+        k += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Stacks|Surge exposure"
+def solve_242(a, n):
+    s = vec(n + 1)
+    k = 0
+    ansValue = 0
+    for i in range(n + 1):
+        while k > 0 and (i == n or a[s[k - 1]] <= a[i]):
+            k -= 1
+            j = s[k]
+            leftValue = 0
+            if k > 0:
+                leftValue = s[k - 1] + 1
+            ansValue += a[j] * (j - leftValue + 1) * (i - j)
+        if i < n:
+            s[k] = i
+            k += 1
+        tick(min(i, n - 1), ansValue)
+    return ansValue
+
+# "Queues|Live support requests"
+def solve_243(a, n):
+    leftValue = 0
+    ansValue = 0
+    for i in range(n):
+        while a[i] - a[leftValue] > 3:
+            leftValue += 1
+        ansValue = max(ansValue, i - leftValue + 1)
+        tick(i, ansValue)
+    return ansValue
+
+# "Queues|Campus shuttle"
+def solve_244(a, n):
+    leftValue = 0
+    bestValue = 0
+    for i in range(n):
+        seatsValue = 3
+        while leftValue <= i and seatsValue > 0:
+            takeValue = min(seatsValue, a[leftValue])
+            if takeValue > 0:
+                bestValue = max(bestValue, i - leftValue)
+            seatsValue -= takeValue
+            a[leftValue] -= takeValue
+            if a[leftValue] == 0:
+                leftValue += 1
+        tick(i, bestValue)
+    return bestValue
+
+# "Queues|Comfortable room"
+def solve_245(a, n):
+    p = vec(n)
+    q = vec(n)
+    l = 0
+    r = 0
+    x = 0
+    y = 0
+    startValue = 0
+    bestValue = 0
+    for i in range(n):
+        while r > l and a[p[r - 1]] <= a[i]:
+            r -= 1
+        while y > x and a[q[y - 1]] >= a[i]:
+            y -= 1
+        p[r] = i
+        r += 1
+        q[y] = i
+        y += 1
+        while a[p[l]] - a[q[x]] > 4:
+            if p[l] == startValue:
+                l += 1
+            if q[x] == startValue:
+                x += 1
+            startValue += 1
+        bestValue = max(bestValue, i - startValue + 1)
+        tick(i, bestValue)
+    return bestValue
+
+# "Sorting|Tape breaks"
+def solve_246(a, n):
+    ansValue = 1
+    for i in range(1, n):
+        if a[i] < a[i - 1]:
+            ansValue += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Sorting|Minimum travel"
+def solve_247(a, n):
+    f = vec(10)
+    rankValue = (n + 1) // 2
+    med = 0
+    for i in range(n):
+        f[a[i]] += 1
+    while rankValue > f[med]:
+        rankValue -= f[med]
+        med += 1
+    ansValue = 0
+    for i in range(n):
+        ansValue += max(a[i] - med, med - a[i])
+        tick(i, ansValue)
+    return ansValue
+
+# "Sorting|Independent batches"
+def solve_248(a, n):
+    f = vec(10)
+    bal = vec(10)
+    x = 0
+    diffValue = 0
+    ansValue = 0
+    for i in range(n):
+        f[a[i]] += 1
+    for i in range(n):
+        while f[x] == 0:
+            x += 1
+        f[x] -= 1
+        v = a[i]
+        if bal[v] == 0:
+            diffValue += 1
+        bal[v] += 1
+        if bal[v] == 0:
+            diffValue -= 1
+        if bal[x] == 0:
+            diffValue += 1
+        bal[x] -= 1
+        if bal[x] == 0:
+            diffValue -= 1
+        if diffValue == 0:
+            ansValue += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Strings|Signal runs"
+def solve_249(a, n):
+    ansValue = 0
+    for i in range(1, n):
+        if a[i] == a[i - 1]:
+            ansValue += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Strings|Hidden signal"
+def solve_250(a, n):
+    ones = 0
+    pairsValue = 0
+    ansValue = 0
+    for i in range(n):
+        if a[i] == 1:
+            ansValue += pairsValue
+            ones += 1
+        else:
+            pairsValue += ones
+        tick(i, ansValue)
+    return ansValue
+
+# "Strings|Unique messages"
+def solve_251(a, n):
+    lastValue = vec(10)
+    totalValue = 1
+    for i in range(n):
+        oldValue = totalValue
+        totalValue = totalValue * 2 - lastValue[a[i]]
+        lastValue[a[i]] = oldValue
+        tick(i, totalValue - 1)
+    return totalValue - 1
+
+# "Sliding Window|Better quarter"
+def solve_252(a, n):
+    totalValue = 0
+    bestValue = 0
+    for i in range(n):
+        totalValue += a[i]
+        if i >= 3:
+            totalValue -= a[i - 3]
+        if i == 2 or (i > 2 and totalValue > bestValue):
+            bestValue = totalValue
+        tick(i, totalValue)
+    return bestValue
+
+# "Sliding Window|Repair a connection"
+def solve_253(a, n):
+    leftValue = 0
+    zeros = 0
+    bestValue = 0
+    for i in range(n):
+        zeros += 1 - a[i]
+        while zeros > 2:
+            zeros -= 1 - a[leftValue]
+            leftValue += 1
+        bestValue = max(bestValue, i - leftValue + 1)
+        tick(i, bestValue)
+    return bestValue
+
+# "Sliding Window|Repeated badge scans"
+def solve_254(a, n):
+    f = table(n)
+    leftValue = 0
+    pairsValue = 0
+    ansValue = 0
+    for i in range(n):
+        pairsValue += f[a[i]]
+        f[a[i]] += 1
+        while pairsValue >= 2:
+            x = a[leftValue]
+            f[x] -= 1
+            pairsValue -= f[x]
+            leftValue += 1
+        ansValue += leftValue
+        tick(i, ansValue)
+    return ansValue
+
+# "Two Pointers|First mismatch"
+def solve_255(a, n):
+    for i in range(n // 2):
+        tick(i, i)
+        if a[i] != a[n - i - 1]:
+            return i
+    return -1
+
+# "Two Pointers|Two-seat rides"
+def solve_256(a, n):
+    l = 0
+    r = n - 1
+    ansValue = 0
+    while l < r:
+        tick(l, ansValue)
+        if a[l] + a[r] <= 10:
+            ansValue += r - l
+            l += 1
+        else:
+            r -= 1
+    return ansValue
+
+# "Two Pointers|Repair a sorted feed"
+def solve_257(a, n):
+    r = n - 1
+    while r > 0 and a[r - 1] <= a[r]:
+        r -= 1
+    bestValue = r
+    i = 0
+    while i < r and (i == 0 or a[i - 1] <= a[i]):
+        while r < n and a[i] > a[r]:
+            r += 1
+        bestValue = min(bestValue, r - i - 1)
+        tick(i, bestValue)
+        i += 1
+    return bestValue
+
+# "Trees|Reporting chain"
+def solve_258(a, n):
+    depthValue = vec(n)
+    bestValue = 0
+    for i in range(1, n):
+        depthValue[i] = depthValue[a[i]] + 1
+        bestValue = max(bestValue, depthValue[i])
+        tick(i, bestValue)
+    return bestValue
+
+# "Trees|Across departments"
+def solve_259(a, n):
+    s = vec(n)
+    totalValue = 0
+    ansValue = 0
+    for j in range(1, n):
+        i = n - j
+        s[i] += 1
+        s[a[i]] += s[i]
+        if a[i] == 0:
+            ansValue += s[i] * totalValue
+            totalValue += s[i]
+        tick(i, ansValue)
+    return ansValue
+
+# "Trees|Network cable hops"
+def solve_260(a, n):
+    s = vec(n)
+    ansValue = 0
+    for j in range(1, n):
+        i = n - j
+        s[i] += 1
+        s[a[i]] += s[i]
+        ansValue += s[i] * (n - s[i])
+        tick(i, ansValue)
+    return ansValue
+
+# "Linked Lists|Last stop"
+def solve_261(a, n):
+    x = 0
+    while a[x] >= 0:
+        tick(x, x)
+        x = a[x]
+    return x
+
+# "Linked Lists|Remove odd stops"
+def solve_262(a, n):
+    x = 0
+    prevValue = 0
+    ansValue = 0
+    while x >= 0:
+        if x % 2 == 0:
+            ansValue += max(prevValue - x, x - prevValue)
+            prevValue = x
+        tick(x, ansValue)
+        x = a[x]
+    return ansValue
+
+# "Linked Lists|Twin stop cost"
+def solve_263(a, n):
+    x = 0
+    for i in range((n + 1) // 2):
+        x = a[x]
+    prevValue = -1
+    while x >= 0:
+        tmp = a[x]
+        a[x] = prevValue
+        prevValue = x
+        x = tmp
+    x = 0
+    ansValue = 0
+    while prevValue >= 0:
+        ansValue = max(ansValue, x + prevValue)
+        tick(x, ansValue)
+        prevValue = a[prevValue]
+        x = a[x]
+    return ansValue
+
+# "Greedy|Ticket numbers"
+def solve_264(a, n):
+    lastValue = a[0]
+    ansValue = 0
+    for i in range(1, n):
+        lastValue = max(lastValue + 1, a[i])
+        ansValue += lastValue - a[i]
+        tick(i, ansValue)
+    return ansValue
+
+# "Greedy|Flip the signs"
+def solve_265(a, n):
+    smallValue = max(a[0], -a[0])
+    ansValue = 0
+    oddValue = 0
+    for i in range(n):
+        v = max(a[i], -a[i])
+        ansValue += v
+        smallValue = min(smallValue, v)
+        if a[i] < 0:
+            oddValue = 1 - oddValue
+        tick(i, ansValue - 2 * smallValue * oddValue)
+    return ansValue - 2 * smallValue * oddValue
+
+# "Greedy|Keep the balance"
+def solve_266(a, n):
+    f = vec(10)
+    balanceValue = 0
+    ansValue = 0
+    for i in range(n):
+        balanceValue += a[i]
+        ansValue += 1
+        if a[i] < 0:
+            f[-a[i]] += 1
+        if balanceValue < 0:
+            j = 9
+            while f[j] == 0:
+                j -= 1
+            f[j] -= 1
+            balanceValue += j
+            ansValue -= 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Bit Manipulation|Odd packets"
+def solve_267(a, n):
+    ansValue = 0
+    for i in range(n):
+        ansValue += a[i] & 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Bit Manipulation|Shortest feature prefix"
+def solve_268(a, n):
+    fullValue = 0
+    maskValue = 0
+    for i in range(n):
+        fullValue = fullValue | a[i]
+    for i in range(n):
+        maskValue = maskValue | a[i]
+        tick(i, maskValue)
+        if maskValue == fullValue:
+            return i + 1
+    return n
+
+# "Bit Manipulation|Flag totals"
+def solve_269(a, n):
+    lastValue = vec(4)
+    ansValue = 0
+    for i in range(n):
+        for j in range(4):
+            bitValue = 1 << j
+            if a[i] & bitValue != 0:
+                lastValue[j] = i + 1
+            ansValue += bitValue * lastValue[j]
+        tick(i, ansValue)
+    return ansValue
+
+# "Number Theory|Digital receipt"
+def solve_270(a, n):
+    r = 0
+    for i in range(n):
+        r = (r + a[i]) % 9
+        tick(i, r)
+    return r
+
+# "Number Theory|Long verification number"
+def solve_271(a, n):
+    r = 0
+    ansValue = 0
+    for i in range(n):
+        r = (r * 10 + a[i]) % 7
+        if r == 0:
+            ansValue += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Number Theory|Unit segments"
+def solve_272(a, n):
+    dp = vec(13)
+    nextrow = vec(13)
+    bestValue = n + 1
+    for i in range(n):
+        for j in range(1, 13):
+            nextrow[j] = 0
+        nextrow[a[i]] = 1
+        for j in range(1, 13):
+            if dp[j] > 0:
+                x = j
+                y = a[i]
+                while y > 0:
+                    r = x % y
+                    x = y
+                    y = r
+                if nextrow[x] == 0 or nextrow[x] > dp[j] + 1:
+                    nextrow[x] = dp[j] + 1
+        for j in range(1, 13):
+            dp[j] = nextrow[j]
+        if dp[1] > 0:
+            bestValue = min(bestValue, dp[1])
+        tick(i, bestValue)
+    if bestValue > n:
+        return -1
+    return bestValue
+
+# "Backtracking|Secret handshake"
+def solve_273(a, n):
+    f = vec(10)
+    ansValue = 0
+    for i in range(n):
+        ansValue += f[9 - a[i]]
+        f[a[i]] += 1
+        tick(i, ansValue)
+    return ansValue
+
+# "Backtracking|Quiet seats"
+def solve_274(a, n):
+    prevValue = 1
+    curr = 1
+    for i in range(n):
+        v = curr + a[i] * prevValue
+        prevValue = curr
+        curr = v
+        tick(i, curr - 1)
+    return curr - 1
+
+# "Backtracking|Jump routes"
+def solve_275(a, n):
+    nodesValue = vec(n)
+    used = vec(n)
+    branchValue = vec(n)
+    used[0] = 1
+    depthValue = 1
+    ansValue = 0
+    while depthValue > 0:
+        k = depthValue - 1
+        x = nodesValue[k]
+        if x == n - 1 or branchValue[k] == 2:
+            if x == n - 1:
+                ansValue += 1
+            tick(x, ansValue)
+            used[x] = 0
+            depthValue -= 1
+        else:
+            y = x + a[x]
+            if branchValue[k] == 1:
+                y = x - a[x]
+            branchValue[k] += 1
+            if y >= 0 and y < n and (used[y] == 0):
+                used[y] = 1
+                nodesValue[depthValue] = y
+                branchValue[depthValue] = 0
+                depthValue += 1
+    return ansValue
+
+# "Heaps and Ranges|Leaf load"
+def solve_276(a, n):
+    ansValue = 0
+    for i in range(n // 2, n):
+        ansValue += a[i]
+        tick(i, ansValue)
+    return ansValue
+
+# "Heaps and Ranges|Repair the heap"
+def solve_277(a, n):
+    ansValue = 0
+    for k in range(n // 2):
+        i = n // 2 - 1 - k
+        while 2 * i + 1 < n:
+            j = i * 2 + 1
+            if j + 1 < n and a[j + 1] < a[j]:
+                j += 1
+            if a[i] <= a[j]:
+                i = n
+            else:
+                tmp = a[j]
+                a[j] = a[i]
+                a[i] = tmp
+                ansValue += 1
+                i = j
+        tick(n // 2 - 1 - k, ansValue)
+    return ansValue
+
+# "Heaps and Ranges|Distinct exposure"
+def solve_278(a, n):
+    lastValue = table(n)
+    endValue = 0
+    ansValue = 0
+    for i in range(n):
+        endValue += i + 1 - lastValue[a[i]]
+        lastValue[a[i]] = i + 1
+        ansValue += endValue
+        tick(i, ansValue)
+    return ansValue

@@ -1763,13 +1763,15 @@ def rag_query(
     """
     top_k = req.top_k or 10
     try:
-        res = execute_rag_pipeline(user_id=current_user.id, query=req.query, top_k=top_k, db=db)
+        res = execute_rag_pipeline(
+            user_id=current_user.id, query=req.query, top_k=top_k, db=db, previous=req.previous
+        )
         return RAGQueryResponse(**res)
     except LLMServiceError as exc:
         logger.error(f"LLMServiceError in /api/rag/query for user '{current_user.id}': {exc}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Knowledge Chat Error: {str(exc)}",
+            detail=f"Coach unavailable: {str(exc)}",
         )
     except HTTPException:
         raise
@@ -1777,7 +1779,7 @@ def rag_query(
         logger.error(f"Unexpected error in /api/rag/query for user '{current_user.id}': {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Knowledge Chat failed due to an unexpected server error: {str(exc)}",
+            detail="Your coach could not complete that request. Check the server connection and retry.",
         )
 
 

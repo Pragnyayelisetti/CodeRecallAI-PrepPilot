@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import Reading from './Reading'
+import { Fragment, useState, useEffect } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -293,30 +294,36 @@ function Unit({ unit: u, done, onPass, title }) {
   return (
     <>
       <h2>{u.title}</h2>
-      <p>{u.lesson}</p>
-      <div className="example">
-        <h4>Worked example</h4>
-        <p>{u.sample}</p>
-        {u.task && (
-          <>
-            <p>
-              <strong>Input</strong> [{u.values.join(', ')}]
-            </p>
-            <ol className="workedSteps">
-              {u.steps.map((s, i) => (
-                <li key={i}>
-                  <span>
-                    {s.reason}{' '}
-                    {s.at.length > 0 ? '· index ' + s.at.join(', ') : ''}
-                  </span>
-                  <b>{s.state}</b>
-                </li>
-              ))}
-            </ol>
-            <strong>Output · {u.expected}</strong>
-          </>
-        )}
-      </div>
+      {u.reading ? (
+        <Reading u={u} topic={title} />
+      ) : (
+        <>
+          <p>{u.lesson}</p>
+          <div className="example">
+            <h4>Worked example</h4>
+            <p>{u.sample}</p>
+            {u.task && (
+              <>
+                <p>
+                  <strong>Input</strong> [{u.values.join(', ')}]
+                </p>
+                <ol className="workedSteps">
+                  {u.steps.map((s, i) => (
+                    <li key={i}>
+                      <span>
+                        {s.reason}{' '}
+                        {s.at.length > 0 ? '· index ' + s.at.join(', ') : ''}
+                      </span>
+                      <b>{s.state}</b>
+                    </li>
+                  ))}
+                </ol>
+                <strong>Output · {u.expected}</strong>
+              </>
+            )}
+          </div>
+        </>
+      )}
       <div>
         <h4>Try it yourself</h4>
         <p>{u.apply}</p>
@@ -459,9 +466,13 @@ export default function Courses() {
     all.map((t) => {
       const c = s.courses[t],
         intro = d.lessons.find((x) => x.topic === t)
-      let units = c.units
+      let units = [
+        ...c.units.filter((u) => u.reading),
+        ...c.units.filter((u) => !u.reading),
+      ]
       if (intro)
         units = [
+          ...units.filter((u) => u.reading),
           {
             intro: true,
             key: t + '|basics',
@@ -472,7 +483,7 @@ export default function Courses() {
             question: intro.question,
             options: intro.options,
           },
-          ...units,
+          ...units.filter((u) => !u.reading),
         ]
       const count = units.filter((u) => done.has(u.key)).length
       return [
@@ -546,16 +557,25 @@ export default function Courses() {
           <aside className="panel list courseList">
             <div className="shelfTitle">Course outline</div>
             {list.map((row, j) => (
-              <button
-                key={row.key}
-                className={i === j ? 'active' : ''}
-                onClick={() => move(j)}
-              >
-                <span>
-                  {j + 1}. {row.title}
-                </span>
-                {done.has(row.key) && <Check size={15} />}
-              </button>
+              <Fragment key={row.key}>
+                {row.reading && j === 0 && (
+                  <div className="unitGroup">Read &amp; understand</div>
+                )}
+                {!row.reading && j > 0 && list[j - 1].reading && (
+                  <div className="unitGroup">Guided practice</div>
+                )}
+                <button
+                  aria-current={i === j ? 'step' : undefined}
+                  key={row.key}
+                  className={i === j ? 'active' : ''}
+                  onClick={() => move(j)}
+                >
+                  <span>
+                    {j + 1}. {row.title}
+                  </span>
+                  {done.has(row.key) && <Check size={15} />}
+                </button>
+              </Fragment>
             ))}
             <button
               className={!u ? 'active' : ''}
@@ -568,7 +588,10 @@ export default function Courses() {
             <div className="between">
               <div className="eyebrow">
                 {u
-                  ? 'Module ' + (i + 1) + ' / ' + list.length
+                  ? (u.reading ? 'Lesson ' : 'Module ') +
+                    (i + 1) +
+                    ' / ' +
+                    list.length
                   : 'Apply your skills'}
               </div>
               {u?.level && (
@@ -640,7 +663,9 @@ export default function Courses() {
       match(
         t,
         catalog[t].area,
-        ...catalog[t].units.map((u) => u.title + ' ' + u.lesson),
+        ...catalog[t].units.map((u) =>
+          [u.title, u.lesson, u.concept, u.sample].join(' '),
+        ),
         ...(labs[t] || []),
       ),
   )
@@ -722,7 +747,15 @@ export default function Courses() {
       <div className="courseGrid courseList">
         {list.map((t) => {
           const c = catalog[t],
-            hit = query.trim() ? c.units.findIndex((u) => match(u.title)) : -1
+            byTitle = c.units.findIndex((u) => match(u.title)),
+            hit =
+              !query.trim() || query.trim().toLowerCase() === t.toLowerCase()
+                ? -1
+                : byTitle >= 0
+                  ? byTitle
+                  : c.units.findIndex((u) =>
+                      match(u.title, u.lesson, u.sample, u.concept),
+                    )
           return (
             <button
               className="panel learningCard"

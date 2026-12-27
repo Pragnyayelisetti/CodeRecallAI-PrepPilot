@@ -1,0 +1,640 @@
+.shell .top {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+}
+.top .navSwitch {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #43466a;
+  width: 35px;
+  height: 35px;
+  border-radius: 10px;
+  padding: 0;
+}
+.top .navSwitch:hover,
+.coach button:hover {
+  background: #f2f1fc;
+  color: #4c3cc6;
+}
+@media (min-width: 961px) {
+  .shell {
+    transition: grid-template-columns 0.22s;
+  }
+  .shell .rail {
+    min-width: 0;
+    transition:
+      transform 0.22s,
+      visibility 0.22s;
+    width: 232px;
+  }
+  .shell.folded {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  .shell.folded .rail {
+    transform: translateX(-100%);
+    visibility: hidden;
+  }
+}
+@media (min-width: 961px) and (max-width: 1150px) {
+  .shell .rail {
+    width: 214px;
+  }
+}
+@media (max-width: 960px) {
+  .shell .rail {
+    overflow-y: auto;
+  }
+  .shell .rail nav {
+    min-height: 8rem;
+  }
+  body:has(.rail.open) {
+    overflow: hidden;
+  }
+}
+.shell.coaching .body {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.shell.coaching .top {
+  height: 59px;
+  padding-inline: clamp(14px, 2.6vw, 42px);
+}
+.legacy[data-view='chat'] {
+  margin: 0;
+  max-width: none;
+  min-height: 0;
+  overflow: hidden;
+  background: white;
+}
+.legacy[data-view='chat'] > .coach {
+  height: 100%;
+  min-height: 0;
+  padding: 0 !important;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  position: relative;
+  --chat: 810px;
+  --pad: clamp(16px, 4vw, 42px);
+}
+.coach button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: transparent;
+  color: #575c79;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 0;
+  transition: background 0.15s;
+}
+.coach .coachNav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 9px var(--pad) 5px;
+  position: relative;
+  z-index: 3;
+}
+.coachNav > button:nth-child(2) {
+  color: #5342cd;
+  background: #f1f0ff;
+}
+.coach .historyShade {
+  position: fixed;
+  inset: 0;
+  background: transparent !important;
+  cursor: default;
+}
+.historyList {
+  position: absolute;
+  top: 100%;
+  right: var(--pad);
+  width: min(345px, calc(100% - 32px));
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: white;
+  box-shadow: 0 12px 42px #1213481c;
+  max-height: 60dvh;
+  overflow: auto;
+}
+.historyList small {
+  display: block;
+  color: var(--muted);
+  margin: 5px 0 11px;
+}
+.historyList > div {
+  display: flex;
+}
+.historyList > div button:first-child {
+  display: block;
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.coachLog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: var(--pad);
+  scrollbar-width: thin;
+  scrollbar-color: #cfcee4 transparent;
+}
+.welcomeCoach {
+  width: min(100%, 670px);
+  margin: auto;
+  text-align: center;
+  padding: 30px 0;
+}
+.welcomeCoach > span {
+  display: inline-grid;
+  place-items: center;
+  color: #5642d9;
+  background: #efedff;
+  border-radius: 17px;
+  height: 52px;
+  width: 52px;
+  margin-bottom: 15px;
+  box-shadow: inset 0 0 0 1px #e3dfff;
+}
+.coach .welcomeCoach h1 {
+  font-size: clamp(26px, 3vw, 37px) !important;
+  margin: 0;
+}
+.welcomeCoach p {
+  margin: 9px 0 28px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.coachTopics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.coachTopics button {
+  padding: 17px;
+  align-items: flex-start;
+  text-align: left;
+  gap: 12px;
+  justify-content: flex-start;
+  line-height: 1.5;
+  border: 1px solid #e2e3f0;
+  border-radius: 16px;
+  font-weight: 450;
+  font-size: 14px;
+}
+.coachTopics svg {
+  color: #5742d2;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.coachTopics b {
+  display: block;
+  color: var(--ink);
+  font-weight: 720;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+.thread {
+  width: min(100%, var(--chat));
+  margin: 0 auto;
+  padding: 20px 0 30px;
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.myQuestion {
+  white-space: pre-wrap;
+  width: fit-content;
+  max-width: 85%;
+  margin: 0 0 30px auto;
+  padding: 11px 19px;
+  border-radius: 21px 21px 5px 21px;
+  background: #f0effc;
+  color: #292250;
+}
+.byCoach {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #5842d4;
+  font-weight: 760;
+  margin-bottom: 11px;
+}
+.coachReply {
+  margin-bottom: 38px;
+}
+.coachReply .mentorText {
+  font-size: 16px;
+  color: #252841;
+  line-height: 1.8;
+}
+.coachReply .mentorText :is(h1, h2, h3, h4, h5) {
+  font: 710 20px/1.4 var(--title) !important;
+  margin: 1.4em 0 0.6em;
+  letter-spacing: -0.025em;
+}
+.coachReply .mentorText :is(p, ul, ol, pre) {
+  margin: 0.8em 0;
+}
+.coachReply .mentorText li + li {
+  margin-top: 0.45em;
+}
+.coach .snippet {
+  background: #181a37;
+  border-radius: 13px;
+  margin: 18px 0;
+  overflow: hidden;
+}
+.snippet > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: white;
+  font-size: 13px;
+  padding: 5px 8px 5px 16px;
+  background: #252747;
+}
+.snippet button {
+  color: #efefff;
+}
+.coach .snippet pre {
+  margin: 0 !important;
+  overflow: auto;
+  white-space: pre;
+}
+.scrollTable {
+  overflow-x: auto;
+}
+.responseTools {
+  margin-top: 15px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #636884;
+  font-size: 13px;
+}
+.responseTools button {
+  margin-left: -8px;
+}
+.responseTools summary {
+  cursor: pointer;
+}
+.coachError {
+  background: #fff1ed;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.writeCoach {
+  margin: auto;
+  width: min(calc(100% - var(--pad) * 2), var(--chat));
+  position: relative;
+  padding: 12px 0 max(13px, env(safe-area-inset-bottom));
+  background: white;
+}
+.writeCoach form {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #dcddeb;
+  border-radius: 23px;
+  box-shadow: 0 5px 22px #2723650d;
+}
+.writeCoach form:focus-within {
+  border-color: #a69cf4;
+  box-shadow: 0 0 0 3px #7160e812;
+}
+.writeCoach textarea {
+  resize: none;
+  outline: none;
+  border: none;
+  background: white;
+  flex: 1;
+  min-width: 0;
+  font: 400 16px/24px var(--font-main);
+  padding: 8px 5px 8px 10px;
+  max-height: min(24dvh, 198px);
+  color: #191b38;
+}
+.writeCoach form button {
+  border-radius: 50%;
+  height: 40px;
+  width: 40px;
+  color: white;
+  background: #5645de;
+}
+.writeCoach form button:hover {
+  background: #4632c1;
+  color: white;
+}
+.writeCoach form button:disabled {
+  background: #e7e7f3;
+  color: #8588a2;
+  cursor: default;
+}
+.writeCoach small {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  margin-top: 10px;
+  font-size: 12px;
+}
+.coach .toLatest {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px #2723651f;
+  width: 36px;
+  height: 36px;
+}
+@media (max-width: 660px) {
+  .coachTopics {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .coachTopics button {
+    padding: 12px;
+  }
+  .welcomeCoach {
+    padding: 13px 0;
+  }
+  .welcomeCoach p {
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  .myQuestion {
+    max-width: 95%;
+  }
+  .coachReply .mentorText,
+  .thread {
+    font-size: 15.5px;
+  }
+  .writeCoach small span {
+    display: none;
+  }
+  .coach .coachNav {
+    padding-block: 5px;
+  }
+}
+@media (max-height: 510px) {
+  .writeCoach small {
+    display: none;
+  }
+  .writeCoach {
+    padding-block: 5px;
+  }
+  .shell.coaching .top {
+    height: 46px;
+  }
+  .coach .coachNav {
+    padding-block: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell,
+  .shell .rail {
+    transition: none;
+  }
+}
+
+.rc .labActions {
+  flex-wrap: wrap;
+}
+.rc .practiceBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #ededff;
+  border: 1px solid #e1ddff;
+  border-radius: 17px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+}
+.rc .practiceBar small {
+  display: block;
+  margin-top: 5px;
+  color: #535574;
+}
+.rc .practiceBar select {
+  width: auto;
+  padding-block: 10px;
+}
+.practiceBar details {
+  width: 100%;
+}
+.practiceBar details button.link {
+  display: block;
+  margin-top: 8px;
+}
+.rc .unitGroup {
+  margin: 10px 0 4px;
+  padding: 8px 12px;
+  color: #535882;
+  font-size: 12px;
+  font-weight: 760;
+  border-top: 1px solid var(--line);
+}
+.rc .textbook {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+  color: var(--ink);
+  min-width: 0;
+}
+.rc .textbook p {
+  font-size: 16px;
+  line-height: 1.8;
+  color: #393f5a;
+}
+.rc .textbook h3,
+.rc .textbook h4 {
+  margin: 6px 0 -8px;
+}
+.rc .textbook h4 {
+  margin: 0 0 5px;
+}
+.rc .workedReading {
+  background: #f5f6fd;
+  padding: 18px 22px;
+  border-left: 3px solid #6554da;
+  border-radius: 2px 13px 13px 2px;
+}
+.rc .lessonCode {
+  background: #1d203c;
+  border-radius: 14px;
+  color: #f5f6ff;
+  overflow: hidden;
+}
+.rc .lessonCode > div {
+  background: #2e3151;
+  padding: 10px 16px;
+  font-size: 12px;
+  gap: 10px;
+}
+.rc .lessonCode button {
+  color: white;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.rc .lessonCode pre {
+  font: 14px/1.75 var(--font-code);
+  margin: 0;
+  white-space: pre;
+  overflow: auto;
+  color: #f5f6ff;
+  padding: 20px;
+  background: none;
+}
+.rc .lessonTrap {
+  background: #fff7e8;
+  padding: 17px;
+  border-radius: 13px;
+  display: flex;
+  gap: 12px;
+}
+.rc .lessonTrap svg {
+  flex-shrink: 0;
+  color: #ab6812;
+}
+.rc .arrayDemo {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid #dcd8ff;
+  background: linear-gradient(170deg, #f6f5ff, white);
+  margin: 5px 0;
+}
+.cells,
+.cellEdit,
+.cellInfo {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  align-items: center;
+}
+.rc .cells button {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  padding: 0;
+  width: clamp(48px, 6vw, 66px);
+  border: none;
+}
+.rc .cells button b {
+  width: 100%;
+  padding: 11px 5px;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px #dbddee;
+  background: white;
+  font: 700 20px var(--title);
+}
+.rc .cells button[aria-pressed='true'] b {
+  background: #5646dc;
+  color: white;
+  box-shadow: 0 5px 13px #5949d331;
+}
+.rc .cells button:hover b {
+  outline: 2px solid #a198f2;
+}
+.rc .cellInfo span {
+  font-size: 13px;
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: #efeefe;
+  color: #403589;
+}
+.rc .cellEdit input {
+  width: 75px;
+  padding: 8px;
+}
+.rc .cellEdit button {
+  font-size: 13px;
+  padding: 9px;
+}
+.rc .arrayDemo p {
+  font-size: 14px;
+}
+@media (max-width: 620px) {
+  .rc .arrayDemo,
+  .rc .practiceBar {
+    padding: 14px;
+  }
+  .rc .practiceBar .row {
+    flex-wrap: wrap;
+  }
+  .rc .textbook p {
+    font-size: 15px;
+  }
+  .rc .cells button {
+    width: 43px;
+  }
+  .rc .cellEdit {
+    gap: 4px;
+  }
+  .rc .lessonCode pre {
+    padding: 12px;
+    font-size: 13px;
+  }
+}
+.rc .personalForm {
+  max-width: 900px;
+  margin: auto;
+}
+.rc .personalCase {
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 18px;
+}
+.rc .personalCase > div + div {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.rc .privateRow {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.rc .privateRow button:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.rc .personalCase textarea {
+  font: 14px/1.6 var(--font-code);
+}
+.rc .labActions .outline {
+  background: white;
+  color: #4334aa;
+  border: 1px solid #e4e2ff;
+}
+@media (max-width: 620px) {
+  .rc .personalCase > div + div {
+    grid-template-columns: 1fr;
+  }
+  .rc .labActions button {
+    padding: 10px 12px;
+  }
+}
