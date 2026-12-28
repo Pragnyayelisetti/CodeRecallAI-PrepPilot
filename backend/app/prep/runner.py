@@ -6,27 +6,22 @@ import httpx
 from fastapi import HTTPException
 from .catalog import LANGUAGES
 
-DOCKER = {
-    "C++": "g++ -O2 -std=c++17 Main.cpp -o main && ./main",
-    "C": "gcc -O2 Main.c -o main && ./main",
-    "Java": "javac -J-Xmx128m Main.java && java -Xmx128m Main",
-    "Python": "python3 -I -B Main.py",
-    "Go": "GOCACHE=/work/cache go run Main.go",
-    "Ruby": "ruby Main.rb",
-    "Rust": "rustc Main.rs -o main && ./main",
-}
-FILENAMES = dict(
-    zip(
-        DOCKER,
-        ["Main.cpp", "Main.c", "Main.java", "Main.py", "Main.go", "Main.rb", "Main.rs"],
-    )
-)
+from .box import PROGRAMS
+
+DOCKER = PROGRAMS
+FULL_RUNNER = "coderecall-runner:adaptive"
+
+
+def full():
+    return os.getenv("RUNNER_IMAGE") == FULL_RUNNER
 
 
 def available():
     if os.getenv("JUDGE0_URL"):
         return list(LANGUAGES)
-    return ["JavaScript"] + (list(DOCKER) if os.getenv("RUNNER_IMAGE") else [])
+    if full():
+        return list(LANGUAGES)
+    return ["JavaScript"] + (list(DOCKER)[:7] if os.getenv("RUNNER_IMAGE") else [])
 
 
 def javascript(code, stdin):
@@ -58,12 +53,63 @@ def javascript(code, stdin):
         return {"error": "Script stopped. Check the time, memory and output limits."}
 
 
+def docker_many(code, inputs, lang):
+    name = "recall-" + uuid.uuid4().hex
+    args = [
+        "docker",
+        "run",
+        "--rm",
+        "--pull=never",
+        "--name",
+        name,
+        "--network=none",
+        "--user=65534:65534",
+        "--read-only",
+        "--tmpfs=/work:rw,exec,nosuid,nodev,size=384m,mode=1777",
+        "--tmpfs=/tmp:rw,exec,nosuid,nodev,size=128m,mode=1777",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--pids-limit=128",
+        "--memory=1024m",
+        "--cpus=1",
+        "-i",
+        FULL_RUNNER,
+    ]
+    try:
+        res = subprocess.run(
+            args,
+            input=json.dumps(dict(language=lang, source=code, inputs=inputs)).encode(),
+            capture_output=True,
+            timeout=65 + 6 * len(inputs),
+        )
+        if res.returncode:
+            raise ValueError()
+        data = json.loads(res.stdout)
+        if not data or not isinstance(data, list):
+            raise ValueError()
+        return data
+    except subprocess.TimeoutExpired:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=6)
+        raise HTTPException(
+            504, "Compiler timed out. Check Docker resources and retry."
+        )
+    except (ValueError, OSError):
+        raise HTTPException(
+            503,
+            "Start Docker Desktop and run Start-With-Compilers.cmd to prepare all 14 languages.",
+        )
+
+
 def docker(code, stdin, lang):
+    if full():
+        return docker_many(code, [stdin], lang)[0]
+    filename, build, launch = PROGRAMS[lang]
     # Fixed commands only. No bind mounts, environment secrets or network access.
     data = base64.b64encode(code.encode()).decode()
     program = (
-        f'read -r src; printf "%s" "$src" | base64 -d > {FILENAMES[lang]}; '
-        + DOCKER[lang]
+        f'read -r src; printf "%s" "$src" | base64 -d > {filename}; '
+        + ((build + " && ") if build else "")
+        + launch
     )
     name = "recall-" + uuid.uuid4().hex
     cmd = [
@@ -251,7 +297,16 @@ def review(code, topic, key=None):
 
 def execute(code, stdin, lang):
     # Preserve debug steps separately so learners can use the replay in any language.
-    result = _execute(code, stdin, lang)
+    return split_trace(_execute(code, stdin, lang))
+
+
+def batch(code, inputs, lang):
+    if not full() or os.getenv("JUDGE0_URL") or lang == "JavaScript":
+        return None
+    return [split_trace(r) for r in docker_many(code, inputs, lang)]
+
+
+def split_trace(result):
     if "stdout" in result and "frames" not in result:
         frames = []
         output = []

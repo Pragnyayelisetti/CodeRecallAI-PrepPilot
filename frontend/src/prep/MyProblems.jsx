@@ -65,7 +65,7 @@ export default function MyProblems({ back, solve, seed }) {
       <Title
         title="My problems"
         kicker="Coding lab"
-        desc="Save your own problem statements and test cases to this account. Personal checks are separate from graded statistics."
+        desc="Save your own problem statements and test cases to this account. Attempts and successful solves count in your history. Example checks do not affect mastery."
       >
         <button className="primary" onClick={() => edit(!form)}>
           {form ? (

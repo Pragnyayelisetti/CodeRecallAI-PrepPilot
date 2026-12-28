@@ -32,6 +32,9 @@ def test_tags_for_every_lab_topic_are_mapped():
         def query(self, *a):
             return self
 
+        def filter(self, *args):
+            return self
+
         def filter_by(self, **kw):
             return self
 

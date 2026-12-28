@@ -1,4 +1,6 @@
 import re, random, json
+from .adaptive import plan_for, search_records
+from .store import PracticeCase
 from .analysis import review_attempt
 from .public_practice import prepare, PublicTask
 from collections import defaultdict
@@ -16,7 +18,7 @@ from .store import PracticeProblem, prefs, Activity, Event, uid
 from .catalog import EXERCISES, BANK, ROLES, TASKS, LANGUAGES, LESSONS, DESIGNS
 from .inbox import today, configured, TZ
 from .tutor import provider, explain
-from .runner import available, execute, review
+from .runner import available, execute, review, batch
 from .solutions import solution_for
 from .practice_sets import resolve, new_set
 
@@ -54,6 +56,7 @@ def mastery(db, user):
             SubmissionRecord.verdict,
         )
         .filter_by(user_id=user.id)
+        .filter(SubmissionRecord.code_source != "example_practice")
         .all()
     )
     tagged = 0
@@ -127,7 +130,7 @@ def activity(db, user, kind, item, score=100, notes=""):
     db.flush()
 
 
-def plan(p, event, topics, weak, solved=(), completed_today=()):
+def plan(p, event, topics, weak, solved=(), completed_today=(), recommendations=None):
     now = today()
     start = date.fromisoformat(event.added if event else p.start or str(now))
     end = date.fromisoformat(event.day) if event else start + timedelta(days=p.duration)
@@ -150,7 +153,8 @@ def plan(p, event, topics, weak, solved=(), completed_today=()):
         group = t if t in BANK else drills[i % len(drills)]
         if priority and i % 3 != 2 and not (offset < len(cover) and t in BANK):
             group = priority[(2 * (i // 3) + i % 3) % len(priority)]
-        choices = [k for k in BANK[group] if k not in solved] or BANK[group]
+        pool = (recommendations or BANK)[group]
+        choices = [k for k in pool if k not in solved] or pool
         code = choices[assigned[group] % len(choices)]
         # The lab completion for today should stay visible after a refresh.
         # Keep future slots available for unsolved exercises.
@@ -261,7 +265,14 @@ def home(user=Depends(get_current_user), db=Depends(get_db)):
     completed_today = [
         a.item for a in history if a.day == str(today()) and a.kind == "code"
     ]
-    schedule, end = plan(p, event, topics, weak, solved, completed_today)
+    path = plan_for(db, user.id, TAGS, topics, weak, solved, history)
+    path["attempts"] = (
+        db.query(SubmissionRecord)
+        .filter_by(user_id=user.id, platform="coderecall")
+        .count()
+    )
+    path["solved"] = len(solved)
+    schedule, end = plan(p, event, topics, weak, solved, completed_today, path["order"])
     if schedule and completed_today:
         # A successful attempt can move a topic above the weakness threshold.
         # Keep credit for the drill even if the role order has just changed.
@@ -330,6 +341,11 @@ def home(user=Depends(get_current_user), db=Depends(get_db)):
             topic=t,
             id=t + "|" + str(i),
             title=d[0],
+            level=["Easy", "Medium", "Hard"][(i - 12) % 3] if i >= 12 else "Medium",
+            criteria=[
+                "Calculate read throughput" if k[0].isdigit() else k.split("|")[0]
+                for k in d[2]
+            ],
             prompt=d[1],
             draft=next((a.notes for a in history if a.item == t + "|" + str(i)), ""),
         )
@@ -337,6 +353,7 @@ def home(user=Depends(get_current_user), db=Depends(get_db)):
         for i, d in enumerate(ds)
     ]
     return dict(
+        adaptive=path,
         today=str(today()),
         zone=str(TZ),
         roles=list(ROLES),
@@ -434,7 +451,9 @@ def design(req: Answer, user=Depends(get_current_user), db=Depends(get_db)):
     if not record or len(req.answer.strip()) < 40:
         raise HTTPException(422, "Explain your design in at least 40 characters.")
     missing = [
-        key.split("|")[0] for key in record[2] if not re.search(key, req.answer, re.I)
+        key.split("|")[0]
+        for key in record[2]
+        if not re.search(key, re.sub(r"(?<=\d),(?=\d)", "", req.answer), re.I)
     ]
     score = round(100 - 100 * len(missing) / len(record[2]))
     activity(db, user, "design", req.item, score, req.answer.strip())
@@ -553,6 +572,7 @@ def add_problem(
 @router.delete("/my-problems/{key}")
 def delete_problem(key: str, user=Depends(get_current_user), db=Depends(get_db)):
     db.delete(personal_row(db, user, key))
+    db.query(PracticeCase).filter_by(user_id=user.id, problem=key).delete()
     db.commit()
     return {"deleted": True}
 
@@ -621,6 +641,10 @@ def local_result(output):
 
 
 class Run(BaseModel):
+    practice_id: str = Field(
+        default="friend-examples", pattern=r"^friend-", max_length=430
+    )
+    practice_title: str = Field(default="Public examples", max_length=110)
     examples: list[PersonalCase] | None = Field(None, min_length=1, max_length=8)
     local_outputs: list[str] | None = Field(None, max_length=48)
     topic: str
@@ -640,10 +664,17 @@ def check_personal(req, cases):
         raise HTTPException(422, "Run all examples in your browser and retry.")
     if not local and req.local_outputs is not None:
         raise HTTPException(422, "Use the configured runner.")
+    packed = (
+        batch(req.code, [c["stdin"] for c in cases], req.language)
+        if not local
+        else None
+    )
     for i, case in enumerate(cases):
         out = (
             local_result(req.local_outputs[i])
             if local
+            else packed[i]
+            if packed
             else execute(req.code, case["stdin"], req.language)
         )
         if req.action == "run":
@@ -669,15 +700,18 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
         allow_language(user, db, req.language)
         if req.action not in ("run", "submit") or not req.examples:
             raise HTTPException(422, "Provide practice examples.")
-        return check_personal(
+        out = check_personal(
             req,
             [dict(stdin=c.stdin, expected=c.expected.strip()) for c in req.examples],
         )
+        return save_examples(req, out, req.practice_id, req.practice_title, user, db)
     base, spec = allowed(user, db, req.language, req.topic)
     if spec.get("personal"):
         if req.action not in ("run", "submit"):
             raise HTTPException(422, "Personal problems use your own test cases.")
-        return check_personal(req, spec["cases"])
+        return save_examples(
+            req, check_personal(req, spec["cases"]), req.topic, spec["title"], user, db
+        )
     task = tuple(spec[k] for k in ("title", "desc", "method", "cost", "cases"))
     name, _, method, cost, cases = task
     if req.language != "JavaScript":
@@ -716,11 +750,15 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
         )
         return {**result, **output}
     passed = 0
+    lines = [str(len(arr)) + "\n" + " ".join(map(str, arr)) + "\n" for arr, _ in cases]
+    packed = batch(req.code, lines, req.language) if not local else None
     for i, (arr, expected) in enumerate(cases):
         stdin = str(len(arr)) + "\n" + " ".join(map(str, arr)) + "\n"
         out = (
             local_result(req.local_outputs[i])
             if local
+            else packed[i]
+            if packed
             else execute(req.code, stdin, req.language)
         )
         ok = "error" not in out and out.get("stdout", "").strip() == str(expected)
@@ -742,7 +780,7 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
     evidence = dict(version=1, passed=passed, count=len(cases))
     if not success:
         evidence.update(
-            case=stdin[:350],
+            case=stdin[:4000],
             wanted=str(expected),
             got=str(result.get("actual", ""))[:180],
         )
@@ -779,7 +817,9 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
     if success:
         activity(db, user, "code", req.topic)
     db.commit()
-    return dict(**result, passed=passed, count=len(cases), accepted=success)
+    return dict(
+        **result, passed=passed, count=len(cases), accepted=success, submission_id=key
+    )
 
 
 @router.get("/academy")
@@ -832,3 +872,280 @@ def project(req: StudyAnswer, user=Depends(get_current_user), db=Depends(get_db)
     activity(db, user, "project", req.key, notes=req.value.strip())
     db.commit()
     return {"saved": True}
+
+
+# Personal test suites and answer history are scoped to the active account.
+class PracticeContext(BaseModel):
+    topic: str = Field(min_length=1, max_length=430)
+
+
+class SavedCase(PracticeContext):
+    stdin: str = Field(max_length=4000)
+    expected: str = Field(default="", max_length=2000)
+
+
+@router.post("/cases")
+def cases_for(req: PracticeContext, user=Depends(get_current_user), db=Depends(get_db)):
+    k = req.topic
+    examples = []
+    if k.startswith("own-"):
+        personal_row(db, user, k)
+    elif not k.startswith("friend-"):
+        try:
+            _, spec = resolve(k)
+        except KeyError:
+            raise HTTPException(404, "Unknown problem")
+        examples = [
+            dict(stdin=f"{len(a)}\n" + " ".join(map(str, a)) + "\n", expected=str(b))
+            for a, b in spec["cases"]
+        ]
+    history = (
+        db.query(SubmissionRecord)
+        .filter_by(user_id=user.id, platform="coderecall", problem_id=k)
+        .order_by(SubmissionRecord.submitted_at.desc())
+    )
+    recent = []
+    for r in history.limit(25):
+        try:
+            meta = json.loads(r.notes or "{}")
+        except (ValueError, TypeError):
+            meta = {}
+        recent.append(
+            dict(
+                id=r.id,
+                date=r.submitted_at,
+                verdict=r.verdict,
+                language=r.language,
+                passed=meta.get("passed"),
+                count=meta.get("count"),
+                stdin=meta.get("case"),
+                expected=meta.get("wanted"),
+                got=meta.get("got"),
+            )
+        )
+    saved = (
+        db.query(PracticeCase)
+        .filter_by(user_id=user.id, problem=k)
+        .order_by(PracticeCase.created.desc())
+        .all()
+    )
+    return dict(
+        examples=examples,
+        saved=[dict(id=c.id, stdin=c.stdin, expected=c.expected) for c in saved],
+        history=recent,
+        total=history.count(),
+    )
+
+
+@router.post("/save-case")
+def save_case(req: SavedCase, user=Depends(get_current_user), db=Depends(get_db)):
+    k = req.topic
+    if k.startswith("own-"):
+        personal_row(db, user, k)
+    elif not k.startswith("friend-"):
+        try:
+            resolve(k)
+        except KeyError:
+            raise HTTPException(404, "Unknown problem")
+    rows = db.query(PracticeCase).filter_by(user_id=user.id, problem=k)
+    row = rows.filter_by(stdin=req.stdin).first()
+    if not row:
+        if rows.count() >= 20:
+            raise HTTPException(422, "Remove a saved case before adding another.")
+        row = PracticeCase(user_id=user.id, problem=k, stdin=req.stdin)
+        db.add(row)
+    row.expected = req.expected.strip()
+    db.commit()
+    return dict(saved=True)
+
+
+@router.delete("/cases/{key}")
+def remove_case(key: str, user=Depends(get_current_user), db=Depends(get_db)):
+    if not db.query(PracticeCase).filter_by(user_id=user.id, id=key).delete():
+        raise HTTPException(404, "Saved case not found")
+    db.commit()
+    return {"removed": True}
+
+
+class FindRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+
+
+@router.post("/find")
+def find(req: FindRequest, user=Depends(get_current_user), db=Depends(get_db)):
+    return {"items": search_records(db, user.id, req.query)}
+
+
+@router.post("/source")
+def source_copy(
+    req: PracticeContext, user=Depends(get_current_user), db=Depends(get_db)
+):
+    row = db.query(SubmissionRecord).filter_by(id=req.topic, user_id=user.id).first()
+    if not row:
+        raise HTTPException(404, "No saved submission")
+    source = (
+        db.query(SubmissionSourceCode)
+        .filter_by(user_id=user.id, submission_id=row.id)
+        .first()
+    )
+    return {
+        "code": source.source_code
+        if source
+        else row.code
+        if row.has_source_code
+        else "",
+        "language": row.language,
+    }
+
+
+def save_examples(req, out, key, title, user, db):
+    if req.action != "submit":
+        return out
+    sid = uid()
+    pk = user.id + "_lab_" + sid
+    evidence = dict(version=1, count=out["count"], passed=out["passed"], examples=True)
+    if not out["accepted"]:
+        evidence.update(
+            case=out["failed_input"],
+            wanted=out["expected_output"],
+            got=str(out["actual"])[:600],
+        )
+    db.add(
+        SubmissionRecord(
+            id=pk,
+            user_id=user.id,
+            platform="coderecall",
+            problem_id=key,
+            problem_title=title,
+            problem_url="/#code",
+            submission_id=sid,
+            language=req.language,
+            verdict="ACCEPTED" if out["accepted"] else "WRONG_ANSWER",
+            tags=[],
+            difficulty="Practice",
+            submitted_at=datetime.now(timezone.utc).isoformat(),
+            code=req.code,
+            code_source="example_practice",
+            notes=json.dumps(evidence),
+        )
+    )
+    db.flush()
+    db.add(
+        SubmissionSourceCode(
+            user_id=user.id,
+            submission_id=pk,
+            language=req.language,
+            source_code=req.code,
+        )
+    )
+    if out["accepted"]:
+        activity(db, user, "example", key)
+    db.commit()
+    return dict(**out, submission_id=sid, examples_only=True)
+
+
+class Audit(PracticeContext):
+    mode: Literal["audit", "trace"] = "audit"
+    score: int = Field(ge=0, le=100)
+
+
+@router.post("/audit")
+def audit(req: Audit, user=Depends(get_current_user), db=Depends(get_db)):
+    if req.topic.startswith("own-"):
+        personal_row(db, user, req.topic)
+    elif not req.topic.startswith("friend-"):
+        try:
+            resolve(req.topic)
+        except KeyError:
+            raise HTTPException(404, "Problem unavailable")
+    activity(db, user, req.mode, req.topic, req.score)
+    db.commit()
+    return {"saved": True}
+
+
+class Revision(BaseModel):
+    topic: str = Field(min_length=1, max_length=80)
+    level: Literal["Easy", "Medium", "Hard"]
+    avoid: list[str] = Field(default_factory=list, max_length=12)
+
+
+@router.post("/revision")
+def revision(req: Revision, user=Depends(get_current_user), db=Depends(get_db)):
+    """Sample fresh cases and interleave conceptual checks without recording completion."""
+    from .academy import COURSES
+
+    if req.topic not in COURSES:
+        raise HTTPException(404, "Unknown course.")
+    done = {
+        x.item for x in db.query(Activity.item).filter_by(user_id=user.id, kind="unit")
+    }
+    pool = COURSES[req.topic]["units"][:]
+    random.shuffle(pool)
+
+    def rank(unit):
+        return (
+            unit["key"] in req.avoid,
+            unit["key"] in done,
+            unit.get(
+                "level",
+                "Hard"
+                if unit.get("workshop")
+                else "Easy"
+                if unit.get("reading")
+                else "Medium",
+            )
+            != req.level,
+        )
+
+    items = []
+    for u in sorted(pool, key=rank)[: {"Easy": 5, "Medium": 6, "Hard": 8}[req.level]]:
+        item = {
+            k: u[k] for k in ("key", "title", "question", "options", "task") if k in u
+        }
+        if u.get("task"):
+            t = EXERCISES[u["task"]]
+            index = random.randrange(1, len(t["cases"]))
+            arr, _ = t["cases"][index]
+            item.update(question=t["desc"], values=arr, index=index)
+        else:
+            item["options"] = random.sample(u["options"], len(u["options"]))
+        items.append(item)
+    return items
+
+
+class ReviewAnswer(StudyAnswer):
+    index: int | None = Field(None, ge=1, le=64)
+
+
+@router.post("/revision-check")
+def revision_check(req: ReviewAnswer, user=Depends(get_current_user)):
+    from .academy import COURSES, CHECKS
+
+    if req.key not in CHECKS:
+        raise HTTPException(404, "Unknown question")
+    answer, why = CHECKS[req.key]
+    if req.index is not None:
+        course = COURSES[req.key.split("|", 1)[0]]
+        unit = next(u for u in course["units"] if u["key"] == req.key)
+        spec = EXERCISES.get(unit.get("task"))
+        if not spec or req.index >= len(spec["cases"]):
+            raise HTTPException(422, "Choose another case.")
+        answer = str(spec["cases"][req.index][1])
+        why = spec["method"] + " " + spec["cost"]
+    return dict(passed=req.value.strip() == answer, correct=answer, explanation=why)
+
+
+class ExampleDraft(PersonalExercise):
+    language: str
+
+
+@router.post("/example-draft")
+def example_draft(
+    req: ExampleDraft, user=Depends(get_current_user), db=Depends(get_db)
+):
+    allow_language(user, db, req.language)
+    if not provider():
+        raise HTTPException(503, "Enable the optional code coach first.")
+    from .tutor import draft_for
+
+    return draft_for(req)

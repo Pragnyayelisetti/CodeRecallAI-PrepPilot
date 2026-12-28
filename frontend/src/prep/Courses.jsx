@@ -1,3 +1,4 @@
+import CoursePractice from './CoursePractice'
 import Reading from './Reading'
 import { Fragment, useState, useEffect } from 'react'
 import {
@@ -553,6 +554,7 @@ export default function Courses() {
                 ) + '%'}
           </span>
         </Title>
+        <CoursePractice key={title} topic={title} list={list} move={move} />
         <div className="reader shelf">
           <aside className="panel list courseList">
             <div className="shelfTitle">Course outline</div>

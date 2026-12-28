@@ -124,7 +124,7 @@ function Graphic({ kind }) {
   )
 }
 export function Hub({ cards, start }) {
-  const { data } = usePrep()
+  const { data, go } = usePrep()
   const [tab, set] = useState('All')
   const groups = ['All', 'Algorithms', 'Logic', 'Communication']
   const medals = [...cards, ...features].filter(
@@ -139,7 +139,13 @@ export function Hub({ cards, start }) {
             ? 'Best · ' + data.bests[k] + '/100'
             : 'Start challenge'}
         </span>
-        <ArrowRight size={17} />
+        <b>
+          {
+            ['Guided', 'Independent', 'Advanced'][
+              data.adaptive.gameLevels[k] ?? data.adaptive.index
+            ]
+          }
+        </b>
       </span>
     )
   }
@@ -148,13 +154,22 @@ export function Hub({ cards, start }) {
       <Title
         kicker="Applied practice"
         title="Skill games"
-        desc="Practise decisions you’ll make in interviews and on engineering teams."
+        desc="Your coding history sets the starting difficulty. Recent scores adjust each game."
       >
         <span className="tag" title="Score 80 or more to earn a star">
           <Star size={15} /> {medals} / {features.length + cards.length} stars
         </span>
       </Title>
       <div className="simHub">
+        {data.adaptive.selected[0] && (
+          <button
+            className="link"
+            onClick={() => go('code', data.adaptive.selected[0])}
+          >
+            Try a recommended problem and unlock its test design challenge{' '}
+            <ArrowRight size={17} />
+          </button>
+        )}
         <div className="between">
           <h2>Engineering simulations</h2>
           <small>3 cases per session</small>
@@ -210,15 +225,18 @@ export function Hub({ cards, start }) {
     </>
   )
 }
-function deck(kind) {
-  if (kind === 'cache') return Array.from({ length: 3 }, workload)
+function deck(kind, tier) {
+  if (kind === 'cache') return Array.from({ length: 3 }, () => workload(tier))
   const debug = kind === 'debug'
-  return mix(debug ? patches : incidents)
+  const bank = debug ? patches : incidents
+  const options = (a) =>
+    mix([a[0], ...mix(a.slice(1)).slice(0, tier === 0 ? 1 : 2)])
+  return mix(tier === 2 ? bank.slice(2) : tier === 0 ? bank.slice(0, 4) : bank)
     .slice(0, 3)
     .map((d) => ({
       d,
-      first: mix(debug ? d[4] : d[5].slice(1, 4)),
-      second: debug ? [] : mix(d[6].slice(1, 4)),
+      first: options(debug ? d[4] : d[5].slice(1, 4)),
+      second: debug ? [] : options(d[6].slice(1, 4)),
     }))
 }
 function Metrics({ pairs }) {
@@ -293,7 +311,9 @@ function Case({ kind, entry, submit, last }) {
         (best.saved === current.saved
           ? 'You reached the maximum.'
           : 'Your gap is ' + (best.saved - current.saved) + ' ms/min.') +
-        ' We checked all 64 subsets. Selecting by hits alone can miss a cheaper combination.'
+        ' We checked all ' +
+        (1 << items.length) +
+        ' subsets. Selecting by hits alone can miss a cheaper combination.'
     } else if (debug) {
       earned = 50 * Number(line === d[3]) + 50 * Number(choice === d[4][0])
       reason = 'Line ' + d[3] + '. ' + d[6]
@@ -488,8 +508,11 @@ function Case({ kind, entry, submit, last }) {
   )
 }
 export default function Simulation({ kind, back }) {
-  const { refresh } = usePrep()
-  const [cases, reset] = useState(() => deck(kind)),
+  const { refresh, data } = usePrep()
+  const [tier] = useState(
+    () => data.adaptive.gameLevels[kind] ?? data.adaptive.index,
+  )
+  const [cases, reset] = useState(() => deck(kind, tier)),
     [scores, set] = useState([]),
     [saved, status] = useState('')
   const n = scores.length,
@@ -568,7 +591,7 @@ export default function Simulation({ kind, back }) {
               disabled={saved === 'Saving…'}
               onClick={() => {
                 status('')
-                reset(deck(kind))
+                reset(deck(kind, tier))
                 set([])
               }}
             >

@@ -285,8 +285,11 @@ const services = [
   'Progress charts',
   'Public problems',
 ]
-export function workload() {
-  const items = services.map((name) => ({
+export function workload(tier = 0) {
+  const items = [
+    ...services,
+    ...['Media metadata', 'Lesson previews'].slice(0, tier),
+  ].map((name) => ({
     name,
     cost: 2 + Math.floor(Math.random() * 7),
     hits: 10 + Math.floor(Math.random() * 70),
@@ -303,7 +306,7 @@ export function workload() {
     )
   }
   let best = { cost: 0, saved: 0, ids: [] }
-  for (let mask = 1; mask < 64; mask++) {
+  for (let mask = 1; mask < 1 << items.length; mask++) {
     const ids = items.map((_, i) => i).filter((i) => mask & (1 << i))
     const result = score(ids)
     if (result.cost <= limit && result.saved > best.saved)

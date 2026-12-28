@@ -41,7 +41,9 @@ export default function SourceEditor({
     () => [
       modes[language]
         ? modes[language]()
-        : StreamLanguage.define(legacy[language]),
+        : legacy[language]
+          ? StreamLanguage.define(legacy[language])
+          : [],
       indentUnit.of('    '),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({

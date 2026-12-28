@@ -34,7 +34,7 @@ def test_language_switch_and_submit(browser, monkeypatch):
         data = response.json()
         assert data["reference_language"] == language
         assert data["reference"] == solution_for("Hashing", language)
-    payload.update(action="submit", language="C++", local_outputs=["2", "3", "2", "0"])
+    payload.update(action="submit", language="C++", local_outputs=["2", "3", "2", "0"]+["0"]*4)
     r = browser.post("/api/prep/run", json=payload).json()
     assert (
         not r["accepted"]

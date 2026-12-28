@@ -1,0 +1,553 @@
+.rc .editor > .labTools {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  gap: 8px;
+  justify-content: flex-start;
+  background: #202342;
+  padding: 11px 15px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.rc .labTools .labButtons {
+  margin-left: auto;
+  display: flex;
+  gap: 7px;
+}
+.rc .labTools .labButtons button {
+  border-radius: 9px;
+  opacity: 1;
+  padding: 10px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.rc .labTools .labButtons .outline {
+  background: #343954;
+  color: #fff;
+  border: 1px solid #687091;
+}
+.rc .labTools .labButtons .primary {
+  background: #c5f77b;
+  color: #192c27;
+}
+.rc .labTools .labButtons button:disabled {
+  opacity: 0.62;
+}
+.rc .labTools select {
+  width: 132px;
+}
+.rc .runnerSetup {
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  background: #fff4d9;
+  color: #784409;
+}
+.casebook,
+.personalPicks,
+.rc .findAnswers,
+.auditBody,
+.choiceStrip button,
+.auditSplit section {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rc .personalPicks {
+  margin-block: 18px;
+}
+.rc .personalPicks h2,
+.rc .foundAnswer h2,
+.rc .auditBody h3 {
+  margin: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.choiceStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.rc .choiceStrip button {
+  border-radius: 15px;
+  text-align: left;
+  align-content: start;
+  align-items: start;
+  gap: 7px;
+  padding: 17px;
+  background: white;
+  border: 1px solid #e0e2ee;
+  color: #161c39;
+}
+.choiceStrip strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 17px;
+}
+.choiceStrip span,
+.rc .findMeta {
+  font-size: 13px;
+  color: #5146c5;
+  font-weight: 650;
+}
+.choiceStrip small,
+.casebook small {
+  font-weight: 450;
+  line-height: 1.55;
+  color: #5c6580;
+}
+.rc .choiceStrip button:hover {
+  border-color: #6d61cd;
+}
+.bookTabs,
+.caseChips,
+.caseChips > div,
+.findIdeas {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.rc .bookTabs button,
+.rc .caseChips > div,
+.rc .findIdeas button {
+  border-radius: 9px;
+  border: 1px solid #dcdfef;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  color: #4d5673;
+}
+.rc .bookTabs button,
+.rc .findIdeas button {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 9px 12px;
+  gap: 6px;
+}
+.rc .bookTabs [aria-pressed='true'],
+.rc .caseChips .current,
+.rc .findIdeas button:hover,
+.rc .auditSplit button[aria-pressed='true'] {
+  border-color: #998cf2;
+  color: #4235ad;
+  background: #f1efff;
+}
+.rc .caseChips > div {
+  padding: 2px 9px;
+  gap: 6px;
+}
+.rc .caseChips button {
+  font-weight: 600;
+  color: inherit;
+  font-size: 13px;
+  padding: 7px 0;
+}
+.rc .caseChips input[type='checkbox'] {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: #5144ce;
+}
+.rc .casebook button.link,
+.rc .casebook button.outline {
+  font-size: 13px;
+  gap: 5px;
+}
+.caseFields {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 12px;
+}
+.rc .editor .caseFields label {
+  font-size: 13px;
+  margin: 0;
+  min-width: 0;
+}
+.rc .editor .caseFields textarea {
+  padding: 10px;
+  min-height: 68px;
+  margin: 7px 0 0;
+  font: 14px/1.55 var(--font-code, monospace);
+}
+.caseOK,
+.caseBad,
+.attemptLine,
+.runnerSetup {
+  overflow-wrap: anywhere;
+  padding: 11px 13px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.caseOK {
+  background: #e9faf5;
+  color: #04634b;
+}
+.caseBad {
+  background: #fff1ee;
+  color: #a52a16;
+}
+.attemptLine {
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+.rc .editor > .pad {
+  gap: 12px;
+  padding: 17px;
+}
+.rc .editor details {
+  font-size: 13px;
+  color: #616986;
+}
+.rc .editor summary {
+  cursor: pointer;
+}
+.rc .editor .pad .row {
+  flex-wrap: wrap;
+}
+.rc .auditBody {
+  padding: 22px;
+  gap: 18px;
+}
+.auditStatus,
+.challengeOffer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+  padding: 16px 20px;
+  background: #eff1fc;
+  color: #263360;
+}
+.auditStatus {
+  background: #1c2544;
+  color: #e2e7ff;
+  font-size: 14px;
+}
+.auditStatus strong {
+  color: #bdff87;
+  font-size: 22px;
+}
+.auditBody p {
+  line-height: 1.6;
+  margin: 0;
+}
+.auditSplit {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+}
+.auditSplit section {
+  align-content: start;
+  gap: 8px;
+}
+.rc .auditSplit button {
+  border-radius: 10px;
+  border: 1px solid #dde1ee;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 13px;
+  gap: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: #303d5c;
+}
+.auditSplit button b {
+  color: #5a4eda;
+}
+.auditSplit button code,
+.auditSplit button span {
+  white-space: pre-wrap;
+  font: 13px/1.5 var(--font-code, monospace);
+  max-width: 100%;
+  overflow: auto;
+  max-height: 140px;
+}
+.auditSplit button span {
+  max-width: 110px;
+}
+.fault {
+  background: #f6f7fb;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14px;
+}
+.fault small {
+  color: #605396;
+}
+.fault.caught {
+  background: #e8fbf3;
+}
+.fault p {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.rc.findAnswers {
+  max-width: 980px;
+  margin: 0 auto;
+  gap: 16px;
+  padding-bottom: 32px;
+}
+.rc .findForm {
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1px solid #dbdfee;
+  border-radius: 14px;
+  padding: 7px 8px 7px 15px;
+  color: #626987;
+  gap: 8px;
+}
+.rc .findForm:focus-within {
+  border-color: #5249d4;
+}
+.rc .findForm input {
+  font: inherit;
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: none;
+  padding: 9px;
+  box-shadow: none;
+}
+.rc .findAnswers h2 {
+  font-size: 20px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rc .findAnswers .row select {
+  width: auto;
+  font-size: 13px;
+  margin: 0;
+}
+.rc .foundAnswer,
+.rc .emptyFind {
+  padding: 23px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  overflow: hidden;
+}
+.rc .emptyFind {
+  justify-items: center;
+  text-align: center;
+  align-content: center;
+  min-height: 230px;
+  color: #5447c2;
+}
+.rc .foundAnswer p,
+.rc .emptyFind p {
+  margin: 0;
+  font-size: 14px;
+  color: #53617b;
+  line-height: 1.6;
+}
+.findVerdict {
+  font-size: 13px;
+  background: #fff0e9;
+  color: #8c390a;
+  padding: 5px 10px;
+  border-radius: 7px;
+  text-transform: capitalize;
+}
+.findVerdict.ok {
+  background: #e3f7ef;
+  color: #086648;
+}
+.matchCode {
+  background: #171e35;
+  color: #e6eaff;
+  border-radius: 12px;
+  padding: 15px 0;
+}
+.matchCode > div {
+  display: grid;
+  padding: 2px 12px;
+  grid-template-columns: 38px minmax(0, 1fr);
+  font: 14px/1.6 var(--font-code, monospace);
+}
+.matchCode span {
+  color: #9faaca;
+}
+.matchCode code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.matchCode .focusLine {
+  background: #394374;
+  box-shadow: inset 3px 0 #bbf477;
+}
+@media (max-width: 800px) {
+  .choiceStrip,
+  .auditSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rc .findAnswers .panel {
+    padding: 16px;
+  }
+  .rc .labTools .labButtons button {
+    padding: 9px;
+  }
+  .rc .labTools select {
+    width: 110px;
+  }
+  .rc .auditBody {
+    padding: 14px;
+  }
+  .caseFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rc .editor > .labTools {
+    padding: 10px;
+  }
+}
+
+.revision {
+  padding: 18px 22px;
+  margin-bottom: 18px;
+}
+.revision h3 {
+  margin: 0 0 4px;
+}
+.revision .between,
+.revButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.revision form {
+  display: grid;
+  gap: 13px;
+  margin: 16px 0 3px;
+  padding-top: 16px;
+  border-top: 1px solid #e4e6ed;
+}
+.revision form label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #e0e3f0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.revision form label:has(:checked) {
+  background: #f1f0ff;
+  border-color: #665bdd;
+}
+.revision form label input {
+  width: 16px;
+  flex: none;
+}
+.revision form pre {
+  white-space: pre-wrap;
+}
+.revision form > .primary {
+  justify-self: start;
+}
+.draftView {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #dde1f1;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.draftView summary,
+.article summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.revButtons select,
+.libraryBar select {
+  width: auto;
+  max-width: 100%;
+}
+.revision form input[type='radio'] {
+  height: auto;
+}
+.traceTrack {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+}
+.traceTrack span {
+  padding: 8px 13px;
+  border-radius: 6px;
+  background: #eef0f6;
+  font: 600 0.92rem monospace;
+}
+.traceTrack .live {
+  background: #4940c9;
+  color: white;
+}
+.traceTrack .hit {
+  background: #d4f6eb;
+  color: #076250;
+}
+.traceTrack .miss {
+  color: #a33922;
+  background: #ffe4db;
+}
+.tracePractice .revButtons,
+.tracePractice .callout {
+  margin: 14px 0;
+}
+.tracePractice .revButtons button {
+  min-width: 68px;
+  justify-content: center;
+}
+.tracePractice .revButtons input {
+  max-width: 185px;
+}
+.tracePractice .visual {
+  overflow: hidden;
+}
+.tracePractice .between {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rc .editor .casebook .between {
+  background: transparent;
+  color: #232847;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.rc .editor .casebook .link {
+  color: #4336b5;
+}
+.rc .designExercise {
+  margin: 18px 0;
+  border: 1px solid #d9dbf3;
+  padding: 15px 18px;
+  background: #f8f9ff;
+  border-radius: 13px;
+}
+.rc .designExercise summary {
+  color: #4336b5;
+}
+.rc .designExercise .between {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 13px;
+}
+.rc .designExercise input {
+  max-width: 160px;
+}
+.rc .designExercise small {
+  display: block;
+  margin-top: 12px;
+  line-height: 1.6;
+}

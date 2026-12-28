@@ -37,6 +37,24 @@ def main():
             "Build the frontend with npm ci and npm run build. See README.md."
         )
     os.chdir(BACKEND)
+    image = "coderecall-runner:adaptive"
+    if shutil.which("docker") and not os.getenv("RUNNER_IMAGE"):
+        try:
+            if (
+                subprocess.run(
+                    ["docker", "image", "inspect", image],
+                    capture_output=True,
+                    timeout=4,
+                ).returncode
+                == 0
+                and subprocess.run(
+                    ["docker", "info"], capture_output=True, timeout=4
+                ).returncode
+                == 0
+            ):
+                os.environ["RUNNER_IMAGE"] = image
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     if not PYTHON.exists():
         print("Creating a local Python virtual environment...", flush=True)
         subprocess.check_call([sys.executable, "-m", "venv", str(ENV)])
@@ -60,6 +78,8 @@ def main():
         "Open " + URL + "   |   Keep this window open. Press Ctrl+C to stop.",
         flush=True,
     )
+    if "--check-compilers" in sys.argv:
+        return subprocess.call([str(PYTHON), "-m", "app.prep.check_compilers"])
     if "--no-browser" not in sys.argv:
         threading.Thread(target=open_browser, daemon=True).start()
     try:

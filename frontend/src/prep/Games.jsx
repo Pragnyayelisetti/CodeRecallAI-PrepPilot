@@ -49,7 +49,7 @@ const cards = [
     Crosshair,
     'Binary Hunt',
     'Binary Search',
-    'Probe a sorted sequence. Find the hidden target in four moves.',
+    'Probe a sorted sequence. Find the hidden target in as few moves as possible.',
   ],
   [
     'stack',
@@ -97,6 +97,7 @@ const cards = [
 const bonus = ['sudoku', 'nim', 'pitch', 'listen', 'brief']
 export default function Games() {
   const { data, refresh, notify, go, item } = usePrep()
+  const stage = (k) => data.adaptive.gameLevels[k] ?? data.adaptive.index
   const [game, choose] = useState(bonus.includes(item) ? item : ''),
     [p, set] = useState({}),
     [hint, show] = useState(''),
@@ -114,7 +115,7 @@ export default function Games() {
     if (sims.includes(k)) return choose(k)
     choose(k)
     if (bonus.includes(k)) return
-    set(puzzle(k))
+    set(puzzle(k, 1 + 2 * stage(k), stage(k)))
     show('')
     next(1)
     score(0)
@@ -137,7 +138,7 @@ export default function Games() {
           notify(message(e))
         }
     } else {
-      set(puzzle(game, round + 1))
+      set(puzzle(game, round + 1 + 2 * stage(game), stage(game)))
       next(round + 1)
     }
   }
@@ -146,7 +147,7 @@ export default function Games() {
     if (game === 'search') {
       if (p.key === i)
         return award(
-          Math.max(2, 20 - Math.max(0, p.moves - 3) * 4),
+          Math.max(2, 20 - Math.max(0, p.moves - 3 - stage(game)) * 4),
           'Found in ' + (p.moves + 1) + ' probes.',
         )
       set({
@@ -405,7 +406,8 @@ export default function Games() {
               ))}
             </div>
             <small>
-              Numbers are sorted. The best strategy takes at most four moves.
+              Numbers are sorted. The best strategy takes at most{' '}
+              {4 + stage(game)} moves.
             </small>
           </>
         ) : (

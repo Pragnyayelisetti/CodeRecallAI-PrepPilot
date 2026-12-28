@@ -1,2 +1,7 @@
 **
 !Dockerfile.runner
+!app/
+app/*
+!app/prep/
+app/prep/*
+!app/prep/box.py

@@ -89,6 +89,7 @@ def erase_account(
     db=Depends(get_db),
 ):
     from .inbox import disconnect
+    from .store import PracticeCase
 
     key = recheck(req, request, user)
     uid = user.id
@@ -126,6 +127,7 @@ def erase_account(
         RoundGuard.session_id.in_(db.query(Session.id).filter_by(user_id=uid))
     ).delete(synchronize_session=False)
     for table in (
+        PracticeCase,
         PracticeProblem,
         SubmissionSourceCode,
         Submission,
@@ -169,7 +171,9 @@ def progress(user, db):
                 language=sub.language,
                 date=sub.submitted_at,
                 verdict=sub.verdict,
-                grading="Browser practice"
+                grading="Personal examples"
+                if sub.code_source == "example_practice"
+                else "Browser practice"
                 if sub.code_source == "local_practice"
                 else "Runner or imported",
                 difficulty=sub.difficulty,

@@ -251,7 +251,7 @@ with TemporaryDirectory() as tmp:
                 'const n=Number(readline()); const seen=new Set(); let res=-1;for(const x of readline().split(" ")){trace(x);if(seen.has(x)){res=x;break}seen.add(x)}print(res)'
             )
             click("Submit")
-            p.get_by_text("Accepted · 4/4 passed").wait_for(timeout=20000)
+            p.get_by_text("Accepted · 8/8 passed").wait_for(timeout=20000)
             p.locator("dialog").get_by_text("Review solution",exact=True).click()
             shot("lab")
             p.get_by_text("Your sample trace",exact=False).first.wait_for()

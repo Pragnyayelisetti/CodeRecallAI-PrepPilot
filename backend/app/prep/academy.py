@@ -45,6 +45,33 @@ for line in (
         )
 
 
+for line in (
+    Path(__file__).with_name("workshops.txt").read_text(encoding="utf-8").splitlines()
+):
+    if not line.strip():
+        continue
+    if line.startswith("#"):
+        subject = line[1:]
+        continue
+    title, lesson, sample, apply, question, correct, b, c, why = line.split("|")
+    opts = [correct, b, c]
+    Random(subject + title).shuffle(opts)
+    add(
+        subject,
+        dict(
+            title=title,
+            lesson=lesson,
+            sample=sample,
+            apply=apply,
+            question=question,
+            options=opts,
+            workshop=True,
+        ),
+        correct,
+        why,
+    )
+
+
 def textbook():
     chapters = {}
     text = Path(__file__).with_name("readings.txt").read_text(encoding="utf-8")

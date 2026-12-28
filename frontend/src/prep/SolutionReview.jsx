@@ -1,3 +1,4 @@
+import TracePractice from './TracePractice'
 import { useEffect, useState, useRef, lazy, Suspense } from 'react'
 import {
   Check,
@@ -14,7 +15,6 @@ import {
   ChartNoAxesCombined,
 } from 'lucide-react'
 import TraceGraph from './TraceGraph'
-import CodeQuiz from './CodeQuiz'
 const Editor = lazy(() => import('./SourceEditor'))
 function Overlay({ children, close, kind, label }) {
   const ref = useRef()
@@ -40,7 +40,7 @@ function Overlay({ children, close, kind, label }) {
     </dialog>
   )
 }
-export function Success({ task, result, close, review, next }) {
+export function Success({ task, result, close, review, next, challenge }) {
   return (
     <Overlay close={close} kind="submitSuccess" label="Successfully submitted">
       <button aria-label="Dismiss result" className="dismiss" onClick={close}>
@@ -72,6 +72,9 @@ export function Success({ task, result, close, review, next }) {
             Review solution <ArrowRight size={16} />
           </button>
         )}
+        <button className="outline" onClick={challenge}>
+          Test design challenge
+        </button>
         {next && (
           <button className="outline" onClick={next}>
             Next unsolved problem
@@ -182,7 +185,8 @@ function detail(task, s, idx, steps) {
     '.'
   )
 }
-export function SolutionReview({ task, result: r, code, close }) {
+export function SolutionReview({ task, result: r, code, close, challenge }) {
+  const [practice, train] = useState(false)
   const [idx, select] = useState(0),
     [play, run] = useState(false),
     [rate, speed] = useState(1),
@@ -224,201 +228,231 @@ export function SolutionReview({ task, result: r, code, close }) {
           <X size={17} />
         </button>
       </div>
-      <div className="reviewBody">
-        {r.failed && (
-          <div className="warn">
-            Case {r.failed} failed. Expected {r.expected_output}, received{' '}
-            {r.actual || 'no output'}. The diagram below uses the sample.
-          </div>
-        )}
-        <div className="reviewIntro between">
-          <div>
-            <h3>{task.algorithm}</h3>
-            <p>{r.method}</p>
-          </div>
-          <div className="costLabel">
-            <small>Reference complexity</small>
-            <b>{r.cost}</b>
-          </div>
-        </div>
-        <div className="scene">
-          <section className="visual">
-            <div className="between">
-              <div className="diagramTag">
-                <ChartNoAxesCombined size={18} />
-                Sample walkthrough
-              </div>
-              <small>
-                Step {idx + 1} of {steps.length}
-              </small>
-            </div>
-            <div className="diagramCanvas">
-              <TraceGraph
-                frame={s}
-                topic={task.topic}
-                algorithm={task.algorithm}
-              />
-            </div>
-            <div className="player">
-              <button
-                className="outline"
-                disabled={idx === 0}
-                aria-label="Previous step"
-                onClick={() => jump(idx - 1)}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                className="primary"
-                aria-label={play ? 'Pause walkthrough' : 'Play walkthrough'}
-                onClick={() => {
-                  if (idx === last) select(0)
-                  run(!play)
-                }}
-                disabled={last === 0}
-              >
-                {play ? <Pause size={15} /> : <Play size={15} />}
-              </button>
-              <button
-                className="outline"
-                disabled={idx === last}
-                aria-label="Next step"
-                onClick={() => jump(idx + 1)}
-              >
-                <ChevronRight size={16} />
-              </button>
-              <input
-                type="range"
-                aria-label="Walkthrough step"
-                min={0}
-                max={last}
-                value={idx}
-                onChange={(e) => jump(+e.target.value)}
-              />
-              <select
-                aria-label="Playback speed"
-                value={rate}
-                onChange={(e) => speed(+e.target.value)}
-              >
-                {[0.5, 1, 1.5, 2].map((x) => (
-                  <option key={x} value={x}>
-                    {x}×
-                  </option>
-                ))}
-              </select>
-            </div>
-          </section>
-          <section className="readingStep">
-            <div className="between">
-              <span className="eyebrow">Current value</span>
-              <small>
-                Output <b>{task.expected}</b>
-              </small>
-            </div>
-            <div className="stateNumber" aria-live="polite">
-              {s.state}
-            </div>
-            <p>{detail(task, s, idx, steps)}</p>
-            {task.algorithm === 'Set membership' && (
-              <small>
-                Seen before this lookup ·{' '}
-                {'{' +
-                  [...new Set(s.values.slice(0, s.at[0]))].join(', ') +
-                  '}'}
-              </small>
-            )}
-            <Trend steps={steps} idx={idx} jump={jump} />
-          </section>
-        </div>
-        <details className="stateTable">
-          <summary>All recorded steps · {steps.length}</summary>
-          {steps.map((row, i) => (
-            <button key={i} onClick={() => jump(i)} aria-pressed={i === idx}>
-              <b>{String(i + 1).padStart(2, '0')}</b>
-              <span>{detail(task, row, i, steps)}</span>
-              <b>{row.state}</b>
-            </button>
-          ))}
-        </details>
-        {r.frames?.length > 0 && (
-          <details className="stateTable">
-            <summary>Your sample trace · {r.frames.length} values</summary>
-            <p>{r.frames.join(' → ')}</p>
-          </details>
-        )}
-        <section className="efficiency">
-          <div className="between">
-            <h3>{a.title}</h3>
-            <span className="tag">
-              {a.match ? 'Source match' : 'Static review'}
-            </span>
-          </div>
-          <p>{a.evidence}</p>
-          <div className="tuning">
-            <div>
-              <b>
-                <Clock3 size={16} />
-                Time
-              </b>
-              <p>{a.speed}</p>
-            </div>
-            <div>
-              <b>
-                <Layers size={16} />
-                Memory
-              </b>
-              <p>{a.memory}</p>
-            </div>
-          </div>
-          <small>
-            Passing the supplied cases confirms those examples. Complexity
-            depends on the work inside your loops and library calls.
-          </small>
-        </section>
-        <div ref={anchor} className="between codeAnchor">
-          <h3>{r.reference_language} solution</h3>
+      {practice ? (
+        <TracePractice
+          task={task}
+          steps={steps}
+          method={r.method}
+          explain={(i) => detail(task, steps[i], i, steps)}
+          exit={() => train(false)}
+        />
+      ) : (
+        <div className="reviewBody">
           <button
-            className="primary"
-            onClick={() => {
+            className="outline"
+            onClick={(e) => {
+              e.currentTarget.closest('dialog').scrollTop = 0
               run(false)
-              reveal(!source)
+              train(true)
             }}
           >
-            {source
-              ? 'Hide solution'
-              : 'Show ' + r.reference_language + ' solution'}
+            Play trace reconstruction <ArrowRight size={15} />
           </button>
-        </div>
-        {source && (
-          <section className="referenceSource">
-            <div className="between">
-              <small>Your draft stays in the editor.</small>
-              <button
-                className="link"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(r.reference)
-                    copy('Solution copied.')
-                  } catch {
-                    copy('Select the code to copy.')
-                  }
-                }}
-              >
-                <Copy size={15} />
-                {copied || 'Copy code'}
-              </button>
+          {r.failed && (
+            <div className="warn">
+              Case {r.failed} failed. Expected {r.expected_output}, received{' '}
+              {r.actual || 'no output'}. The diagram below uses the sample.
             </div>
-            <Suspense fallback={<p>Loading code…</p>}>
-              <Editor
-                example
-                value={r.reference}
-                language={r.reference_language}
-              />
-            </Suspense>
+          )}
+          <div className="reviewIntro between">
+            <div>
+              <h3>{task.algorithm}</h3>
+              <p>{r.method}</p>
+            </div>
+            <div className="costLabel">
+              <small>Reference complexity</small>
+              <b>{r.cost}</b>
+            </div>
+          </div>
+          <div className="scene">
+            <section className="visual">
+              <div className="between">
+                <div className="diagramTag">
+                  <ChartNoAxesCombined size={18} />
+                  Sample walkthrough
+                </div>
+                <small>
+                  Step {idx + 1} of {steps.length}
+                </small>
+              </div>
+              <div className="diagramCanvas">
+                <TraceGraph
+                  frame={s}
+                  topic={task.topic}
+                  algorithm={task.algorithm}
+                />
+              </div>
+              <div className="player">
+                <button
+                  className="outline"
+                  disabled={idx === 0}
+                  aria-label="Previous step"
+                  onClick={() => jump(idx - 1)}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  className="primary"
+                  aria-label={play ? 'Pause walkthrough' : 'Play walkthrough'}
+                  onClick={() => {
+                    if (idx === last) select(0)
+                    run(!play)
+                  }}
+                  disabled={last === 0}
+                >
+                  {play ? <Pause size={15} /> : <Play size={15} />}
+                </button>
+                <button
+                  className="outline"
+                  disabled={idx === last}
+                  aria-label="Next step"
+                  onClick={() => jump(idx + 1)}
+                >
+                  <ChevronRight size={16} />
+                </button>
+                <input
+                  type="range"
+                  aria-label="Walkthrough step"
+                  min={0}
+                  max={last}
+                  value={idx}
+                  onChange={(e) => jump(+e.target.value)}
+                />
+                <select
+                  aria-label="Playback speed"
+                  value={rate}
+                  onChange={(e) => speed(+e.target.value)}
+                >
+                  {[0.5, 1, 1.5, 2].map((x) => (
+                    <option key={x} value={x}>
+                      {x}×
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </section>
+            <section className="readingStep">
+              <div className="between">
+                <span className="eyebrow">Current value</span>
+                <small>
+                  Output <b>{task.expected}</b>
+                </small>
+              </div>
+              <div className="stateNumber" aria-live="polite">
+                {s.state}
+              </div>
+              <p>{detail(task, s, idx, steps)}</p>
+              {task.algorithm === 'Set membership' && (
+                <small>
+                  Seen before this lookup ·{' '}
+                  {'{' +
+                    [...new Set(s.values.slice(0, s.at[0]))].join(', ') +
+                    '}'}
+                </small>
+              )}
+              <Trend steps={steps} idx={idx} jump={jump} />
+            </section>
+          </div>
+          <details className="stateTable">
+            <summary>All recorded steps · {steps.length}</summary>
+            {steps.map((row, i) => (
+              <button key={i} onClick={() => jump(i)} aria-pressed={i === idx}>
+                <b>{String(i + 1).padStart(2, '0')}</b>
+                <span>{detail(task, row, i, steps)}</span>
+                <b>{row.state}</b>
+              </button>
+            ))}
+          </details>
+          {r.frames?.length > 0 && (
+            <details className="stateTable">
+              <summary>Your sample trace · {r.frames.length} values</summary>
+              <p>{r.frames.join(' → ')}</p>
+            </details>
+          )}
+          <section className="efficiency">
+            <div className="between">
+              <h3>{a.title}</h3>
+              <span className="tag">
+                {a.match ? 'Source match' : 'Static review'}
+              </span>
+            </div>
+            <p>{a.evidence}</p>
+            <div className="tuning">
+              <div>
+                <b>
+                  <Clock3 size={16} />
+                  Time
+                </b>
+                <p>{a.speed}</p>
+              </div>
+              <div>
+                <b>
+                  <Layers size={16} />
+                  Memory
+                </b>
+                <p>{a.memory}</p>
+              </div>
+            </div>
+            <small>
+              Passing the supplied cases confirms those examples. Complexity
+              depends on the work inside your loops and library calls.
+            </small>
           </section>
-        )}
-        <CodeQuiz topic={task.id} code={code} language={r.reference_language} />
-      </div>
+          <div ref={anchor} className="between codeAnchor">
+            <h3>{r.reference_language} solution</h3>
+            <button
+              className="primary"
+              onClick={() => {
+                run(false)
+                reveal(!source)
+              }}
+            >
+              {source
+                ? 'Hide solution'
+                : 'Show ' + r.reference_language + ' solution'}
+            </button>
+          </div>
+          {source && (
+            <section className="referenceSource">
+              <div className="between">
+                <small>Your draft stays in the editor.</small>
+                <button
+                  className="link"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(r.reference)
+                      copy('Solution copied.')
+                    } catch {
+                      copy('Select the code to copy.')
+                    }
+                  }}
+                >
+                  <Copy size={15} />
+                  {copied || 'Copy code'}
+                </button>
+              </div>
+              <Suspense fallback={<p>Loading code…</p>}>
+                <Editor
+                  example
+                  value={r.reference}
+                  language={r.reference_language}
+                />
+              </Suspense>
+            </section>
+          )}
+          <div className="challengeOffer">
+            <div>
+              <h3>Can your tests catch a faulty implementation?</h3>
+              <p>
+                Build a minimal regression suite using this problem’s inputs.
+              </p>
+            </div>
+            <button className="primary" onClick={challenge}>
+              Test design challenge
+            </button>
+          </div>
+        </div>
+      )}
     </Overlay>
   )
 }
