@@ -17,6 +17,7 @@ import {
   Code2,
   Lightbulb,
 } from 'lucide-react'
+import { usePrep } from '../prep/shared'
 import { useAuth } from '../context/AuthContext'
 import { ragApi } from '../services/api'
 // Clean up stray emphasis left by some providers only in prose nodes.
@@ -97,11 +98,12 @@ const markdown = {
   ),
 }
 const Answer = React.memo(function Answer({ msg }) {
+  const { go } = usePrep()
   return (
     <article className="coachReply">
       <div className="byCoach">
         <Sparkles size={17} />
-        CodeRecall
+        CodeRecall {msg.local && <small>Local study review</small>}
       </div>
       <div className="mentorText">
         <Markdown
@@ -112,23 +114,66 @@ const Answer = React.memo(function Answer({ msg }) {
           {msg.text}
         </Markdown>
       </div>
+      {msg.sources?.length > 0 && (
+        <section className="coachEvidence" aria-label="My evidence">
+          <div>
+            <strong>From your submissions</strong>{' '}
+            {msg.matched > 0 && (
+              <small>
+                {msg.accepted} accepted · {msg.matched} matching attempts
+              </small>
+            )}
+          </div>
+          {msg.sources.map((s, i) => (
+            <details key={i}>
+              <summary>
+                <strong>{s.problem_title}</strong>
+                <span>
+                  {s.verdict?.replaceAll('_', ' ')} · {s.language}
+                </span>
+              </summary>
+              <small>
+                {s.platform} · {s.stamp} · #{s.submission_id}
+              </small>
+              {s.failed_case && (
+                <div className="failedSample">
+                  First failing input<pre>{s.failed_case.case}</pre>Expected{' '}
+                  {s.failed_case.wanted} · received{' '}
+                  {s.failed_case.got || '(empty)'}
+                </div>
+              )}
+              {s.excerpt ? (
+                <>
+                  <small>Your saved code · numbered excerpt</small>
+                  <pre>{s.excerpt}</pre>
+                </>
+              ) : (
+                <p>
+                  Result only. Attach your solution in Submissions to review the
+                  code.
+                </p>
+              )}
+            </details>
+          ))}
+        </section>
+      )}
+      {msg.lesson && (
+        <section className="relatedStudy">
+          <button onClick={() => go('learn', msg.lesson.key)}>
+            <BookOpen size={16} />
+            Read · {msg.lesson.title}
+          </button>
+          {msg.practice?.map((t) => (
+            <button key={t.id} onClick={() => go('code', t.id)}>
+              <Code2 size={16} />
+              {t.title}
+              <small>{t.level}</small>
+            </button>
+          ))}
+        </section>
+      )}
       <div className="responseTools">
         <Clipboard text={msg.text} />
-        {msg.sources?.length > 0 && (
-          <details>
-            <summary>
-              {msg.sources.length} related submission
-              {msg.sources.length > 1 ? 's' : ''}
-            </summary>
-            {msg.sources.map((s, i) => (
-              <p key={i}>
-                <b>{s.problem_title}</b> · {s.platform} · {s.language} · #
-                {s.submission_id}
-                {!s.has_source_code ? ' · Result only' : ''}
-              </p>
-            ))}
-          </details>
-        )}
       </div>
     </article>
   )
@@ -210,7 +255,13 @@ export default function ChatPage() {
     const before = again ? messages.slice(0, -2) : messages
     const rows = [...before, { me: true, text: q }]
     const previous = before
-      .filter((m, i) => m.me && before[i + 1] && !before[i + 1].error)
+      .filter(
+        (m, i) =>
+          m.me &&
+          before[i + 1] &&
+          !before[i + 1].error &&
+          !before[i + 1].refused,
+      )
       .slice(-2)
       .map((m) => m.text.slice(0, 680))
       .join('\n')
@@ -224,7 +275,19 @@ export default function ChatPage() {
     try {
       const data = await ragApi.queryKnowledge(q, 5, control.signal, previous)
       if (!control.signal.aborted)
-        save([...rows, { text: data.answer, sources: data.sources }])
+        save([
+          ...rows,
+          {
+            text: data.answer,
+            sources: data.sources,
+            practice: data.practice,
+            lesson: data.lesson,
+            accepted: data.accepted,
+            matched: data.matched,
+            local: data.local_review,
+            refused: data.intent_category === 'OUT_OF_SCOPE',
+          },
+        ])
     } catch (e) {
       if (!control.signal.aborted)
         save([
@@ -323,7 +386,10 @@ export default function ChatPage() {
               <Sparkles size={25} />
             </span>
             <h1>What would you like to work on?</h1>
-            <p>Ask about your code, past attempts or what to practise next.</p>
+            <p>
+              Review your saved code, understand a concept or plan your next
+              study session.
+            </p>
             <div className="coachTopics">
               {prompts.map(([Icon, label, q]) => (
                 <button key={label} onClick={() => send(q)}>
@@ -427,7 +493,7 @@ export default function ChatPage() {
           )}
         </form>
         <small>
-          Check important details against your submissions.
+          Study only · Check suggestions against your own results.
           <span> Shift + Enter for a new line.</span>
         </small>
       </div>

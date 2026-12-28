@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { Plus, Trash2, ArrowLeft, ChevronRight } from 'lucide-react'
 import { get, post, remove, message, Title, usePrep } from './shared'
 const empty = () => ({ stdin: '', expected: '' })
-export default function MyProblems({ back, solve }) {
+export default function MyProblems({ back, solve, seed }) {
   const { notify, user, data } = usePrep()
   const [rows, load] = useState([]),
     [more, show] = useState(false),
     [busy, wait] = useState(false)
-  const [form, edit] = useState(false),
-    [cases, set] = useState([empty()])
+  const [form, edit] = useState(!!seed),
+    [cases, set] = useState(seed?.cases?.length ? seed.cases : [empty()])
   async function fetchList(start = 0) {
     wait(true)
     try {
@@ -60,7 +60,7 @@ export default function MyProblems({ back, solve }) {
     <>
       <button className="link crumb" onClick={back}>
         <ArrowLeft size={15} />
-        All topics
+        {seed ? 'Back' : 'All topics'}
       </button>
       <Title
         title="My problems"
@@ -78,11 +78,19 @@ export default function MyProblems({ back, solve }) {
           )}
         </button>
       </Title>
+      {form && seed && (
+        <div className="callout">
+          {seed.mode === 'manual'
+            ? 'This platform did not supply a complete public problem and test pair. Add the statement and examples you have permission to use here.'
+            : 'Adjust the local input format or add your own tests. Save to create a personal copy.'}
+        </div>
+      )}
       {form ? (
         <form className="panel stack personalForm" onSubmit={add}>
           <label>
             Problem title
             <input
+              defaultValue={seed?.title}
               name="title"
               placeholder="Example: Sum two numbers"
               maxLength={110}
@@ -92,6 +100,7 @@ export default function MyProblems({ back, solve }) {
           <label>
             Problem statement
             <textarea
+              defaultValue={seed?.description}
               name="description"
               rows="4"
               placeholder="Describe what to calculate and the input and output format."

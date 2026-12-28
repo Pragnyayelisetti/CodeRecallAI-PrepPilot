@@ -252,19 +252,13 @@ with TemporaryDirectory() as tmp:
             )
             click("Submit")
             p.get_by_text("Accepted · 4/4 passed").wait_for(timeout=20000)
-            click("Play the reference solution")
+            p.locator("dialog").get_by_text("Review solution",exact=True).click()
             shot("lab")
-            p.get_by_text("Your program · Trace replay").wait_for()
-            for v in ["5", "2", "8", "2"]:
-                p.get_by_label("Value at trace", exact=False).fill(v)
-                click("Predict")
-            for v in ["-1", "-1", "-1", "2"]:
-                p.get_by_placeholder("Your prediction").fill(v)
-                click("Check move")
-            p.get_by_text("You finished the reference run.", exact=False).wait_for()
+            p.get_by_text("Your sample trace",exact=False).first.wait_for()
             click("Show JavaScript solution")
             p.get_by_text("JavaScript solution", exact=True).wait_for()
             shot("trace")
+            p.get_by_role("button",name="Close analysis").click()
 
             click("Skill games")
             shot("arcade")

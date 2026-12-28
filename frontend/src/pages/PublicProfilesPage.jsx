@@ -1,71 +1,121 @@
-import React, { useState } from 'react';
-import { publicProfilesApi } from '../services/api';
-import { Users, Search, AlertCircle, CheckCircle, Flame, Code, Database, ExternalLink, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react'
+import { usePrep, post, message } from '../prep/shared'
+import { publicProfilesApi } from '../services/api'
+import {
+  Users,
+  Search,
+  AlertCircle,
+  CheckCircle,
+  Flame,
+  Code,
+  Database,
+  SquareCode,
+  ShieldCheck,
+} from 'lucide-react'
 
 const PublicProfilesPage = () => {
-  const [platform, setPlatform] = useState('codeforces');
-  const [username, setUsername] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
+  const { go, item, notify } = usePrep()
+  const previous = item?.back
+  const [opening, busy] = useState(null)
+  async function openProblem(act, idx) {
+    busy(idx)
+    try {
+      const pack = await post('from-profile', {
+        title: act.problem_title,
+        path: act.problem_url || '',
+        platform: result.platform,
+      })
+      go('code', {
+        practice: {
+          ...pack,
+          id:
+            'friend-' +
+            result.platform +
+            '-' +
+            (act.problem_url || act.problem_title),
+          topic: result.platform,
+          personal: true,
+          fromProfile: true,
+          expected: pack.cases[0]?.expected,
+        },
+        back: result,
+      })
+    } catch (e) {
+      notify(message(e))
+    } finally {
+      busy(null)
+    }
+  }
+  const [platform, setPlatform] = useState(previous?.platform || 'codeforces')
+  const [username, setUsername] = useState(previous?.username || '')
+  const [searching, setSearching] = useState(false)
+  const [result, setResult] = useState(previous || null)
+  const [error, setError] = useState('')
 
   const handleSearch = async (e) => {
-    e.preventDefault();
-    if (!username.trim()) return;
+    e.preventDefault()
+    if (!username.trim()) return
 
-    setSearching(true);
-    setError('');
-    setResult(null);
+    setSearching(true)
+    setError('')
+    setResult(null)
 
     try {
-      const data = await publicProfilesApi.search(platform, username.trim());
-      setResult(data);
+      const data = await publicProfilesApi.search(platform, username.trim())
+      setResult(data)
     } catch (err) {
-      let msg = err.response?.data?.detail;
+      let msg = err.response?.data?.detail
       if (Array.isArray(msg)) {
-        msg = msg.map((m) => m.msg || m.message || JSON.stringify(m)).join(', ');
+        msg = msg.map((m) => m.msg || m.message || JSON.stringify(m)).join(', ')
       } else if (typeof msg === 'object' && msg !== null) {
-        msg = msg.message || JSON.stringify(msg);
+        msg = msg.message || JSON.stringify(msg)
       }
       if (!msg) {
-        msg = err.message || `Failed to fetch public ${platform} profile.`;
+        msg = err.message || `Failed to fetch public ${platform} profile.`
       }
-      setError(msg);
+      setError(msg)
     } finally {
-      setSearching(false);
+      setSearching(false)
     }
-  };
+  }
 
   const getPlatformIcon = (plat) => {
-    if (plat === 'codeforces') return <Flame size={18} color="#f59e0b" />;
-    if (plat === 'leetcode') return <Code size={18} color="#975111" />;
-    return <Database size={18} color="#08735c" />;
-  };
+    if (plat === 'codeforces') return <Flame size={18} color="#f59e0b" />
+    if (plat === 'leetcode') return <Code size={18} color="#975111" />
+    return <Database size={18} color="#08735c" />
+  }
 
   return (
     <div style={styles.container}>
       {/* Header Banner */}
       <div className="glass-panel" style={styles.headerBanner}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <div
+            style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}
+          >
             <Users size={24} color="#5848d4" />
             <h1 style={styles.title}>Public profiles</h1>
           </div>
           <p style={styles.subtitle}>
-            Search public handles across Codeforces, LeetCode, and CodeChef to view external activity.
+            Search public handles across Codeforces, LeetCode, and CodeChef to
+            view external activity.
           </p>
         </div>
 
         <div style={styles.isolationBadge}>
           <ShieldCheck size={16} color="#08735c" />
-          <span>Transient Search Only — Does NOT pollute your personal dataset</span>
+          <span>
+            Transient Search Only — Does NOT pollute your personal dataset
+          </span>
         </div>
       </div>
 
       {/* Search Form Card */}
       <div className="glass-panel" style={styles.searchCard}>
         <form onSubmit={handleSearch} style={styles.form}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <div
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}
+          >
             <label style={styles.label}>Platform</label>
             <select
               value={platform}
@@ -79,7 +129,15 @@ const PublicProfilesPage = () => {
             </select>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', flex: 1, minWidth: '220px' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.35rem',
+              flex: 1,
+              minWidth: '220px',
+            }}
+          >
             <label style={styles.label}>Public Username / Handle</label>
             <input
               type="text"
@@ -90,7 +148,12 @@ const PublicProfilesPage = () => {
             />
           </div>
 
-          <button type="submit" className="btn-primary" disabled={searching} style={{ alignSelf: 'flex-end' }}>
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={searching || opening !== null}
+            style={{ alignSelf: 'flex-end' }}
+          >
             <Search size={16} />
             <span>{searching ? 'Searching...' : 'Search Profile'}</span>
           </button>
@@ -108,14 +171,23 @@ const PublicProfilesPage = () => {
       {result && (
         <div className="glass-panel" style={styles.resultCard}>
           <div style={styles.resultHeader}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}
+            >
               {getPlatformIcon(result.platform)}
               <div>
-                <h3 style={{ fontSize: '1.2rem', fontWeight: '700', color: 'var(--ink)' }}>
+                <h3
+                  style={{
+                    fontSize: '1.2rem',
+                    fontWeight: '700',
+                    color: 'var(--ink)',
+                  }}
+                >
                   {result.title_or_name || result.username}
                 </h3>
                 <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
-                  Public {result.platform.toUpperCase()} handle: <strong>{result.username}</strong>
+                  Public {result.platform.toUpperCase()} handle:{' '}
+                  <strong>{result.username}</strong>
                 </span>
               </div>
             </div>
@@ -128,14 +200,29 @@ const PublicProfilesPage = () => {
           <div style={styles.metricsGrid}>
             <div style={styles.metricItem}>
               <span style={styles.metricLabel}>Profile Status</span>
-              <span style={{ fontSize: '0.95rem', fontWeight: '600', color: '#08735c', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <span
+                style={{
+                  fontSize: '0.95rem',
+                  fontWeight: '600',
+                  color: '#08735c',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                }}
+              >
                 <CheckCircle size={14} /> Valid Public Handle
               </span>
             </div>
 
             <div style={styles.metricItem}>
               <span style={styles.metricLabel}>Recent Submissions Sampled</span>
-              <span style={{ fontSize: '1.1rem', fontWeight: '700', color: '#5848d4' }}>
+              <span
+                style={{
+                  fontSize: '1.1rem',
+                  fontWeight: '700',
+                  color: '#5848d4',
+                }}
+              >
                 {result.total_solved}
               </span>
             </div>
@@ -144,8 +231,15 @@ const PublicProfilesPage = () => {
           {/* Recent Activity Table */}
           {result.recent_activity && result.recent_activity.length > 0 ? (
             <div style={{ marginTop: '1rem' }}>
-              <h4 style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--ink)', marginBottom: '0.65rem' }}>
-                Recent Public Activity Sample
+              <h4
+                style={{
+                  fontSize: '0.95rem',
+                  fontWeight: '600',
+                  color: 'var(--ink)',
+                  marginBottom: '0.65rem',
+                }}
+              >
+                Recent submissions · Select a problem to practise here
               </h4>
               <div style={{ overflowX: 'auto' }}>
                 <table style={styles.table}>
@@ -161,23 +255,34 @@ const PublicProfilesPage = () => {
                     {result.recent_activity.map((act, idx) => (
                       <tr key={idx} style={styles.tr}>
                         <td style={styles.td}>
-                          <a
-                            href={act.problem_url || '#'}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <button
+                            type="button"
+                            disabled={opening !== null}
+                            onClick={() => openProblem(act, idx)}
+                            className="solveHere"
                             style={styles.link}
                           >
-                            <span>{act.problem_title}</span>
-                            <ExternalLink size={12} />
-                          </a>
+                            <SquareCode size={16} />
+                            <span>
+                              {opening === idx ? 'Opening…' : act.problem_title}
+                            </span>
+                          </button>
                         </td>
                         <td style={styles.td}>
-                          <span style={act.verdict === 'ACCEPTED' ? styles.verdictAc : styles.verdictOther}>
+                          <span
+                            style={
+                              act.verdict === 'ACCEPTED'
+                                ? styles.verdictAc
+                                : styles.verdictOther
+                            }
+                          >
                             {act.verdict}
                           </span>
                         </td>
                         <td style={styles.td}>{act.language || 'unknown'}</td>
-                        <td style={styles.td}>{act.submitted_at || 'Recent'}</td>
+                        <td style={styles.td}>
+                          {act.submitted_at || 'Recent'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -185,15 +290,21 @@ const PublicProfilesPage = () => {
               </div>
             </div>
           ) : (
-            <p style={{ fontSize: '0.85rem', color: 'var(--muted)', marginTop: '0.5rem' }}>
+            <p
+              style={{
+                fontSize: '0.85rem',
+                color: 'var(--muted)',
+                marginTop: '0.5rem',
+              }}
+            >
               No recent public activity rows returned for this handle.
             </p>
           )}
         </div>
       )}
     </div>
-  );
-};
+  )
+}
 
 const styles = {
   container: {
@@ -335,6 +446,6 @@ const styles = {
     color: '#ba334f',
     fontWeight: '500',
   },
-};
+}
 
-export default PublicProfilesPage;
+export default PublicProfilesPage

@@ -9,7 +9,7 @@ export function createCompiler() {
     worker = null
     reject?.(new Error('Run cancelled.'))
   }
-  async function run(source, language, topic, action, stdin, status) {
+  async function run(source, language, topic, action, stdin, status, examples) {
     controller = new AbortController()
     const signal = controller.signal
     if (!buffer) {
@@ -31,7 +31,8 @@ export function createCompiler() {
     }
     const inputs =
       action === 'submit'
-        ? (await post('practice-inputs', { topic, language })).inputs
+        ? (examples?.map((c) => c.stdin) ??
+          (await post('practice-inputs', { topic, language })).inputs)
         : [stdin]
     if (signal.aborted) throw Error('Run cancelled.')
     return new Promise((resolve, fail) => {

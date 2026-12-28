@@ -34,7 +34,9 @@ games = {
     "heap": "Heap Rescue",
     "route": "Route Relay",
     "window": "Power Window",
-    "trace": "Algorithm Quest",
+    "debug": "Debug Bench",
+    "incident": "Incident Room",
+    "cache": "Cache Planner",
     "sudoku": "Sudoku",
     "nim": "Nim",
     "pitch": "Pitch Practice",
@@ -581,7 +583,10 @@ def build_report(data, name, role, today, scheduled=(), sample=False):
             ("Modules", a["modules"]),
             ("Projects saved", a["projects"]),
             ("Design briefs", a["design"]),
-            ("Stars earned", str(sum(s >= 80 for s in a["games"].values())) + " / 11"),
+            (
+                "Stars earned",
+                str(sum(a["games"].get(k, 0) >= 80 for k in games)) + " / 13",
+            ),
         ]
     ):
         x = 38 + j * 131.5
@@ -590,8 +595,8 @@ def build_report(data, name, role, today, scheduled=(), sample=False):
         t(x + 10, 650, value, 14, True)
     scores = a["games"]
     for i, (k, label) in enumerate(games.items()):
-        x = 39 + 176 * (i // 4)
-        y = 684 + 20 * (i % 4)
+        x = 39 + 176 * (i // 5)
+        y = 682 + 18 * (i % 5)
         t(x, y, label, 9.5, False, INK)
         t(
             x + 152,

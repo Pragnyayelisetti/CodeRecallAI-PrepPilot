@@ -197,7 +197,7 @@ with TemporaryDirectory() as tmp:
             shot("dijkstra")
             click("Skill games")
             p.locator(".gameCard").first.wait_for()
-            assert p.locator(".gameCard").count() == 11
+            assert p.locator(".gameCard").count() == 13
             shot("games")
             game("Sudoku")
             shot("sudoku")
@@ -249,10 +249,10 @@ with TemporaryDirectory() as tmp:
             button("Graphs").click()
             p.get_by_label("Find a problem").fill("Dijkstra")
             click("Lowest fare")
-            click("Play solution walkthrough")
+            click("Solution analysis")
             p.locator("svg.traceNodes").wait_for()
             shot("graph")
-            click("Close quest")
+            button("Close analysis").click()
             click("Coding lab")
             if p.get_by_text("Graphs problems", exact=True).count():
                 click("Graphs problems")
@@ -277,27 +277,25 @@ with TemporaryDirectory() as tmp:
             p.get_by_text("Accepted · 4/4 passed").wait_for()
             assert not p.get_by_text("Check your return statement", exact=False).count()
             shot("cpp")
-            click("Play the reference solution")
-            for _ in range(4):
-                click("Reveal step and continue")
+            p.locator("dialog").get_by_text("Review solution", exact=True).click()
             click("Show C++ solution")
             p.get_by_role("heading", name="C++ solution", exact=True).wait_for()
-            p.locator("#quest .cm-content").first.wait_for()
-            assert "#include" in p.locator("#quest .cm-content").first.inner_text()
+            p.locator(".referenceSource .cm-content").first.wait_for()
+            assert "#include" in p.locator(".referenceSource .cm-content").first.inner_text()
             shot("cppSolution")
             p.get_by_role("button",name="Copy code").click()
             p.get_by_text("Solution copied.",exact=False).first.wait_for(timeout=7000)
+            button("Close analysis").click()
             for lang, needle in [
                 ("Python", "def solve"),
                 ("Java", "public class Main"),
             ]:
                 p.get_by_label("Programming language").select_option(lang)
-                click("Play solution walkthrough")
-                for _ in range(4):
-                    click("Reveal step and continue")
+                click("Solution analysis")
                 click("Show " + lang + " solution")
                 p.get_by_role("heading", name=lang + " solution", exact=True).wait_for()
-                assert needle in p.locator("#quest .cm-content").first.inner_text()
+                assert needle in p.locator(".referenceSource .cm-content").first.inner_text()
+                button("Close analysis").click()
             p.get_by_label("Programming language").select_option("C++")
             assert (
                 "unordered_set" in p.locator(".editor .cm-content").first.inner_text()

@@ -1,4 +1,6 @@
-import re, random
+import re, random, json
+from .analysis import review_attempt
+from .public_practice import prepare, PublicTask
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
@@ -382,7 +384,9 @@ def home(user=Depends(get_current_user), db=Depends(get_db)):
             for g in (
                 "search",
                 "stack",
-                "trace",
+                "debug",
+                "incident",
+                "cache",
                 "route",
                 "heap",
                 "window",
@@ -442,7 +446,9 @@ class Game(BaseModel):
     name: Literal[
         "search",
         "stack",
-        "trace",
+        "debug",
+        "incident",
+        "cache",
         "route",
         "heap",
         "window",
@@ -551,12 +557,21 @@ def delete_problem(key: str, user=Depends(get_current_user), db=Depends(get_db))
     return {"deleted": True}
 
 
-def allowed(user, db, language, topic):
+@router.post("/from-profile")
+def from_profile(req: PublicTask, user=Depends(get_current_user)):
+    return prepare(req)
+
+
+def allow_language(user, db, language):
     event = target(db, user, prefs(db, user))
     if language not in LANGUAGES or language not in (
         (event.languages if event else []) or list(LANGUAGES)
     ):
         raise HTTPException(403, "This language is outside the active invitation.")
+
+
+def allowed(user, db, language, topic):
+    allow_language(user, db, language)
     if topic.startswith("own-"):
         return topic, personal_view(personal_row(db, user, topic))
     try:
@@ -606,6 +621,7 @@ def local_result(output):
 
 
 class Run(BaseModel):
+    examples: list[PersonalCase] | None = Field(None, min_length=1, max_length=8)
     local_outputs: list[str] | None = Field(None, max_length=48)
     topic: str
     language: str
@@ -649,6 +665,14 @@ def check_personal(req, cases):
 
 @router.post("/run")
 def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
+    if req.topic == "public-examples":
+        allow_language(user, db, req.language)
+        if req.action not in ("run", "submit") or not req.examples:
+            raise HTTPException(422, "Provide practice examples.")
+        return check_personal(
+            req,
+            [dict(stdin=c.stdin, expected=c.expected.strip()) for c in req.examples],
+        )
     base, spec = allowed(user, db, req.language, req.topic)
     if spec.get("personal"):
         if req.action not in ("run", "submit"):
@@ -672,6 +696,9 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
     if req.action == "coach":
         return explain(req.code, req.language, task)
     if req.action == "review":
+        result["analysis"] = review_attempt(
+            req.code, req.language, spec, result["reference"], None
+        )
         return result
     local = req.language in {"C", "C++"} and req.language not in available()
     if local:
@@ -709,6 +736,17 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
             break
         passed += 1
     success = passed == len(cases)
+    result["analysis"] = review_attempt(
+        req.code, req.language, spec, result["reference"], success
+    )
+    evidence = dict(version=1, passed=passed, count=len(cases))
+    if not success:
+        evidence.update(
+            case=stdin[:350],
+            wanted=str(expected),
+            got=str(result.get("actual", ""))[:180],
+        )
+
     key = uid()
     db.add(
         SubmissionRecord(
@@ -718,6 +756,7 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
             problem_id=req.topic,
             problem_title=name + (" · Fresh practice" if base != req.topic else ""),
             problem_url="/#code",
+            notes=json.dumps(evidence),
             submission_id=key,
             language=req.language,
             verdict="ACCEPTED" if success else "WRONG_ANSWER",
