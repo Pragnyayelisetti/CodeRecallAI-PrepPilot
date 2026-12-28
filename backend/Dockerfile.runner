@@ -1,5 +1,14 @@
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends g++ python3 openjdk-17-jdk-headless golang-go rustc ruby && rm -rf /var/lib/apt/lists/*
-ENV HOME=/work TMPDIR=/tmp
+FROM swift:6.0-jammy
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+  g++ python3 openjdk-17-jdk-headless golang-go rustc ruby nodejs node-typescript \
+  mono-mcs mono-runtime libmono-system-core4.0-cil php-cli scala ca-certificates curl unzip \
+  && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL --retry 3 https://github.com/JetBrains/kotlin/releases/download/v1.9.24/kotlin-compiler-1.9.24.zip -o /tmp/k.zip \
+    && unzip -q /tmp/k.zip -d /opt && rm /tmp/k.zip
+ENV HOME=/work TMPDIR=/tmp PATH="/opt/kotlinc/bin:${PATH}" GOCACHE=/work/cache GO111MODULE=off
 WORKDIR /work
+COPY app/prep/box.py /opt/box.py
 USER 65534:65534
+RUN for tool in python3 gcc g++ node tsc java javac go rustc ruby php mono mcs swiftc scalac kotlinc; do command -v "$tool" || exit 1; done
+ENTRYPOINT ["python3","-I","-B","/opt/box.py"]

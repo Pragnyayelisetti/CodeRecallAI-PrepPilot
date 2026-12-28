@@ -56,7 +56,7 @@ for(const incident of incidents){
   }
 }
 for(let i=0;i<100;i++){
- const {items,limit,score,best}=workload()
+ const {items,limit,score,best}=workload(i%3)
  const optimum=Array(limit+1).fill(0)
  for(const {cost,hits,ms} of items){
    for(let j=limit;j>=cost;j--)optimum[j]=Math.max(optimum[j],optimum[j-cost]+hits*ms)
@@ -66,3 +66,24 @@ for(let i=0;i<100;i++){
  assert.deepEqual(score(best.ids),{cost:best.cost,saved:best.saved})
 }
 console.log('Simulation decks and 100 random cache plans passed.')
+
+import { buildAudit } from '../frontend/src/prep/audit.mjs'
+import { readFileSync } from 'node:fs'
+const extras = JSON.parse(readFileSync(new URL('../backend/app/prep/edge_cases.json',import.meta.url)))
+let challenges=0
+for(const group of Object.values(extras)){
+ const cases=group.map(([a,y])=>({stdin:a.length+'\n'+a.join(' '),expected:String(y)}))
+ for(const tier of [0,1,2]){
+    const deck=buildAudit(cases,tier,{stdin:cases[0].stdin,got:'bad'})
+    assert(deck.faults.some(f=>f.title==='Regression'))
+    const covers=indices=>deck.faults.every(f=>f.breaks.some(i=>indices.includes(i)))
+    assert(covers(deck.plan))
+    for(let mask=0;mask<(1<<deck.cases.length);mask++){
+        const selected=deck.cases.map((_,i)=>i).filter(i=>mask&(1<<i))
+        if(selected.length<deck.min)assert(!covers(selected))
+    }
+    challenges++
+ }
+}
+console.log(challenges,'test design challenges checked across three levels.')
+

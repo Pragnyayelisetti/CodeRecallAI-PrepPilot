@@ -223,7 +223,9 @@ def study_question(raw, previous, db=None, user_id=None):
 
 
 def context(user_id, db, q, items, limit):
-    topic = find_topic(q)
+    from app.prep.adaptive import topic_match
+
+    topic = topic_match(q)
     problem = direct(q)
     if problem:
         topic = EXERCISES[problem]["topic"]
@@ -305,6 +307,12 @@ def context(user_id, db, q, items, limit):
         matching = any(
             has(tags + " " + title_of(r), word) for word in terms.get(topic, [])
         )
+        if (
+            topic == "Binary Search"
+            and not exact
+            and re.search(r"\b(bst|binary search trees?)\b", tags + " " + title_of(r))
+        ):
+            continue
         vector = ranks.get((str(r.submission_id), r.platform.lower()), {})
         similarity = float(vector.get("similarity_score", 0))
         if not exact and not (recent and rank == 0 and not filtered) and not matching:

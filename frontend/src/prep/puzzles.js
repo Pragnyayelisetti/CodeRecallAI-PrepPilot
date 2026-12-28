@@ -24,7 +24,7 @@ export function shortest(w, rocks) {
   }
   return dist[n - 1]
 }
-export function puzzle(k, round = 1) {
+export function puzzle(k, round = 1, stage = 0) {
   if (k === 'route') {
     const w = round < 3 ? 5 : round < 5 ? 6 : 7
     for (let trial = 0; trial < 80; trial++) {
@@ -62,9 +62,10 @@ export function puzzle(k, round = 1) {
     return { list, pos: 0, mistakes: 0 }
   }
   if (k === 'search') {
-    const list = [rand(20) + 1]
-    for (let i = 1; i < 15; i++) list.push(list[i - 1] + rand(6) + 1)
-    return { list, lo: 0, hi: 14, key: rand(15), moves: 0, seen: [] }
+    const n = [15, 31, 63][stage],
+      list = [rand(20) + 1]
+    for (let i = 1; i < n; i++) list.push(list[i - 1] + rand(6) + 1)
+    return { list, lo: 0, hi: n - 1, key: rand(n), moves: 0, seen: [] }
   }
   const stack = [],
     ops = []

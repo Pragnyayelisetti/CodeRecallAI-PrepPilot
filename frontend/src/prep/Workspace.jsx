@@ -1,3 +1,4 @@
+import DesignExercise from './DesignExercise'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -823,15 +824,21 @@ export function Inbox() {
 export { default as Learn } from './Courses'
 export function Design() {
   const { data: d, item, refresh, notify, go } = usePrep()
-  const [i, set] = useState(
-      d.designs.find((x) => x.id === item) || d.designs[0],
-    ),
+  const target = d.adaptive.level
+  const [level, setLevel] = useState('All')
+  const ordered = [...d.designs].sort(
+    (x, y) =>
+      Number(y.level === target) - Number(x.level === target) ||
+      Number(!!x.draft) - Number(!!y.draft),
+  )
+  const [i, set] = useState(d.designs.find((x) => x.id === item) || ordered[0]),
     [answer, write] = useState(i.draft),
     [report, show] = useState(null)
   const [group, filter] = useState('All'),
     [query, search] = useState('')
-  const briefs = d.designs.filter(
+  const briefs = ordered.filter(
     (b) =>
+      (level === 'All' || level === b.level) &&
       (group === 'All' || b.topic === group) &&
       (b.title + ' ' + b.prompt)
         .toLowerCase()
@@ -863,6 +870,16 @@ export function Design() {
             onChange={(e) => search(e.target.value)}
           />
         </label>
+        <select
+          aria-label="Brief difficulty"
+          value={level}
+          onChange={(e) => setLevel(e.target.value)}
+        >
+          <option value="All">All levels · {target} first</option>
+          {['Easy', 'Medium', 'Hard'].map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
         <div className="chips">
           {['All', 'LLD', 'System Design'].map((g) => (
             <button
@@ -892,7 +909,9 @@ export function Design() {
               }}
             >
               <span>
-                <small>{b.topic}</small>
+                <small>
+                  {b.topic} · {b.level}
+                </small>
                 {b.title}
               </span>
             </button>
@@ -902,6 +921,11 @@ export function Design() {
           <div className="eyebrow">{i.topic}</div>
           <h2>{i.title}</h2>
           <p>{i.prompt}</p>
+          <DesignExercise key={i.id} brief={i} />
+          <details>
+            <summary>Design review criteria · {i.level}</summary>
+            <p>{i.criteria.join(' · ')}</p>
+          </details>
           <button className="link" onClick={() => go('learn', i.topic)}>
             Review the lesson <ArrowUpRight size={14} />
           </button>

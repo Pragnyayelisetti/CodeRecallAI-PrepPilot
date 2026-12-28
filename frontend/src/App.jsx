@@ -49,6 +49,7 @@ import Account from './prep/Account'
 import './Practice.css'
 import './Learning.css'
 import './Professional.css'
+import './Adaptive.css'
 
 const pages = {
   account: ['My profile', UserRound, Account],

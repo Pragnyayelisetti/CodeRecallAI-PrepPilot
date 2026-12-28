@@ -116,3 +116,13 @@ class PracticeProblem(Base):
     title = Column(String, nullable=False)
     description = Column(Text, nullable=False)
     cases = Column(JSON, nullable=False)
+
+
+class PracticeCase(Base):
+    __tablename__ = "prep_saved_cases"
+    id = Column(String, primary_key=True, default=uid)
+    user_id = owner()
+    problem = Column(String, nullable=False, index=True)
+    stdin = Column(Text, nullable=False)
+    expected = Column(Text, nullable=False)
+    created = Column(Integer, default=now)

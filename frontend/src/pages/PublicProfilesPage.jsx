@@ -10,7 +10,6 @@ import {
   Code,
   Database,
   SquareCode,
-  ShieldCheck,
 } from 'lucide-react'
 
 const PublicProfilesPage = () => {
@@ -100,13 +99,6 @@ const PublicProfilesPage = () => {
             Search public handles across Codeforces, LeetCode, and CodeChef to
             view external activity.
           </p>
-        </div>
-
-        <div style={styles.isolationBadge}>
-          <ShieldCheck size={16} color="#08735c" />
-          <span>
-            Transient Search Only — Does NOT pollute your personal dataset
-          </span>
         </div>
       </div>
 

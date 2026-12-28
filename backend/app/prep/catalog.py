@@ -366,6 +366,11 @@ from pathlib import Path
 EXERCISES = json.loads(
     Path(__file__).with_name("exercises.json").read_text(encoding="utf-8")
 )
+edge_cases = json.loads(
+    Path(__file__).with_name("edge_cases.json").read_text(encoding="utf-8")
+)
+for ident, additions in edge_cases.items():
+    EXERCISES[ident]["cases"].extend(additions)
 LEVELS = ["Easy", "Medium", "Hard"]
 BANK = {}
 for key, record in EXERCISES.items():
@@ -502,3 +507,7 @@ LESSONS.update(
         ),
     }
 )
+
+from .studio import extend
+
+extend(DESIGNS)

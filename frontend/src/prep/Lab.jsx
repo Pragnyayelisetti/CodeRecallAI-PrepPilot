@@ -1,3 +1,5 @@
+import ExampleDraft from './ExampleDraft'
+import { Picks, Workbench } from './Workbench'
 import { useRef, useEffect } from 'react'
 import MyProblems from './MyProblems'
 import { createCompiler } from './localCpp'
@@ -82,7 +84,8 @@ const starters = {
 }
 export default function Lab() {
   const { user, item, data: d, notify, refresh, go } = usePrep()
-  const output = useRef(null)
+  const output = useRef(null),
+    bench = useRef(null)
   const compiler = useRef(null)
   if (!compiler.current) compiler.current = createCompiler()
   useEffect(() => () => compiler.current.stop(), [])
@@ -100,7 +103,7 @@ export default function Lab() {
     [topic, topicSet] = useState(''),
     [level, filter] = useState('All'),
     [query, search] = useState(''),
-    [order, sort] = useState('Easy first')
+    [order, sort] = useState('For me')
   const [task, choose] = useState(
       (item?.practice?.cases?.length ? item.practice : null) ||
         tasks.find((x) => x.id === item) ||
@@ -172,11 +175,13 @@ export default function Lab() {
         action,
         topic: task.fromProfile ? 'public-examples' : task.id,
         examples: task.fromProfile ? task.cases : undefined,
+        practice_id: task.fromProfile ? task.id : undefined,
+        practice_title: task.fromProfile ? task.title : undefined,
         code: src,
         stdin,
         language: lang,
       })
-      set({ ...r, action })
+      set({ ...r, action, checkedInput: stdin })
       view(action === 'review')
       celebrate(action === 'submit' && !!r.accepted)
       if (action === 'submit') await refresh()
@@ -189,9 +194,73 @@ export default function Lab() {
       report('')
     }
   }
+  async function runChecks(cases, display) {
+    const results = []
+    wait(true)
+    set(null)
+    try {
+      for (const c of cases) {
+        report('Running case ' + c.label)
+        const outputs = local
+          ? await compiler.current.run(
+              src,
+              lang,
+              task.id,
+              'run',
+              c.stdin,
+              report,
+            )
+          : undefined
+        const r = await post('run', {
+          code: src,
+          language: lang,
+          action: 'run',
+          topic: task.fromProfile ? 'public-examples' : task.id,
+          examples: task.fromProfile ? task.cases : undefined,
+          stdin: c.stdin,
+          local_outputs: outputs,
+        })
+        const actual = r.error || r.stdout?.trim() || ''
+        const pass = !r.error && (!c.expected || actual === c.expected.trim())
+        results.push({
+          ...c,
+          pass,
+          actual: actual || '(empty)',
+          status: r.error
+            ? 'Error'
+            : !c.expected
+              ? 'Ran'
+              : pass
+                ? 'Passed'
+                : 'Mismatch',
+        })
+        display([...results])
+      }
+    } catch (e) {
+      notify(message(e))
+    } finally {
+      wait(false)
+      report('')
+    }
+  }
+  function restore(v) {
+    if (!options.includes(v.language))
+      return notify('That language is outside the active invitation.')
+    if (
+      !window.confirm(
+        'Replace the ' + v.language + ' draft with this saved attempt?',
+      )
+    )
+      return
+    change(task, v.language)
+    code(v.code)
+    sessionStorage.setItem(key(task, v.language), v.code)
+    document.querySelector('.editor')?.scrollTo(0, 0)
+  }
   function browse(t, queryText = '') {
     onlyUnseen(false)
     topicSet(t)
+    pickLevel(d.adaptive.perTopic[t]?.level || d.adaptive.level)
     screenSet('questions')
     filter('All')
     search(queryText)
@@ -242,14 +311,18 @@ export default function Lab() {
         matches(x.topic + ' ' + x.title + ' ' + x.algorithm) &&
         (level === 'All' || level === x.level),
     )
-    .sort(
-      (a, b) =>
-        (order === 'Easy first' ? 1 : -1) *
-        (levels.indexOf(a.level) - levels.indexOf(b.level)),
+    .sort((a, b) =>
+      order === 'For me'
+        ? a.topic === b.topic
+          ? d.adaptive.order[a.topic].indexOf(a.id) -
+            d.adaptive.order[b.topic].indexOf(b.id)
+          : groups.indexOf(a.topic) - groups.indexOf(b.topic)
+        : (order === 'Easy first' ? 1 : -1) *
+          (levels.indexOf(a.level) - levels.indexOf(b.level)),
     )
-  const upcoming = tasks.find(
-    (x) => x.topic === task.topic && x.id !== task.id && !x.solved,
-  )
+  const upcoming = d.adaptive.order[task.topic]
+    ?.map((id) => tasks.find((q) => q.id === id))
+    .find((x) => x && x.id !== task.id && !x.solved)
   if (screen === 'intake')
     return (
       <MyProblems
@@ -273,9 +346,11 @@ export default function Lab() {
           desc="Choose a topic to see problems and pick a difficulty."
         >
           <span className="tag">
-            {tasks.filter((x) => x.solved).length} / {tasks.length} solved
+            {tasks.filter((x) => x.solved).length} / {tasks.length} catalogue
+            solves
           </span>
         </Title>
+        <Picks open={openDrill} />
         <div className="topicSummary">
           <div>
             <span className="eyebrow">Next up</span>
@@ -445,6 +520,7 @@ export default function Lab() {
               value={order}
               onChange={(e) => sort(e.target.value)}
             >
+              <option>For me</option>
               <option>Easy first</option>
               <option>Hard first</option>
             </select>
@@ -563,10 +639,11 @@ export default function Lab() {
                 ) : (
                   <small>
                     Adjust the starter to your input format. Submit checks your
-                    own cases without adding graded activity. Reference
-                    solutions are available for catalogue problems.
+                    own cases and saves attempts to your history. Offline
+                    reference solutions are available for catalogue problems.
                   </small>
                 )}
+                <ExampleDraft key={task.id + lang} task={task} lang={lang} />
                 {task.cases.map((c, i) => (
                   <details key={i} open={i === 0}>
                     <summary>Case {i + 1}</summary>
@@ -619,6 +696,10 @@ export default function Lab() {
             <Success
               task={task}
               result={result}
+              challenge={() => {
+                celebrate(false)
+                setTimeout(() => bench.current?.start(), 0)
+              }}
               close={() => celebrate(false)}
               review={() => {
                 celebrate(false)
@@ -639,12 +720,16 @@ export default function Lab() {
               task={task}
               result={result}
               code={src}
+              challenge={() => {
+                view(false)
+                setTimeout(() => bench.current?.start(), 0)
+              }}
               close={() => view(false)}
             />
           )}
         </div>
         <section className="panel editor">
-          <div className="between">
+          <div className="between labTools">
             <select
               aria-label="Programming language"
               disabled={busy}
@@ -666,7 +751,32 @@ export default function Lab() {
             >
               <RotateCcw size={16} />
             </button>
+            <div className="row labButtons">
+              <button
+                className="outline"
+                disabled={busy || !src || !enabled(lang)}
+                onClick={() => run('run')}
+              >
+                <Play size={15} />
+                Run
+              </button>
+              <button
+                className="primary"
+                disabled={busy || !src || !enabled(lang)}
+                onClick={() => run('submit')}
+              >
+                <Send size={15} />
+                {busy ? 'Working…' : 'Submit'}
+              </button>
+            </div>
           </div>
+          {!enabled(lang) && (
+            <div className="runnerSetup">
+              To run {lang}, start Docker Desktop, stop this server and open{' '}
+              <b>Start-With-Compilers.cmd</b>. You can also configure Judge0.
+              Your draft stays in this tab.
+            </div>
+          )}
           <Suspense fallback={<div className="pad">Loading editor…</div>}>
             <SourceEditor
               key={task.id + lang}
@@ -677,21 +787,29 @@ export default function Lab() {
             />
           </Suspense>
           <div className="pad">
-            <small>
-              {lang === 'JavaScript'
-                ? 'Use trace(value) to record a variable.'
-                : 'Print TRACE: followed by a value on its own line.'}{' '}
-              {!task.personal && 'Submit to inspect your trace.'}
-            </small>
-            <label>
-              Standard input
-              <textarea
-                rows="2"
-                value={stdin}
-                disabled={busy}
-                onChange={(e) => input(e.target.value)}
-              />
-            </label>
+            <Workbench
+              ref={bench}
+              key={task.id}
+              task={task}
+              lang={lang}
+              src={src}
+              enabled={enabled(lang)}
+              busy={busy}
+              stdin={stdin}
+              input={input}
+              runChecks={runChecks}
+              result={result}
+              restore={restore}
+            />
+            <details>
+              <summary>Trace your program</summary>
+              <small>
+                {lang === 'JavaScript'
+                  ? 'Use trace(value) to record a variable.'
+                  : 'Print TRACE: followed by a value on its own line.'}{' '}
+                Submit to inspect your trace.
+              </small>
+            </details>
             {local && (
               <small className="compilerInfo">
                 Browser practice ·{' '}
@@ -719,36 +837,6 @@ export default function Lab() {
                 </button>
               </div>
             )}
-            {!enabled(lang) && (
-              <div className="warn">
-                Enable{' '}
-                {['C++', 'C', 'Go', 'Ruby', 'Rust', 'Java', 'Python'].includes(
-                  lang,
-                )
-                  ? 'Docker or '
-                  : ''}
-                Judge0 in backend/.env to run {lang}. You can still write code
-                and inspect the reference analysis.
-              </div>
-            )}
-            <div className="row">
-              <button
-                className="outline"
-                disabled={busy || !src || !enabled(lang)}
-                onClick={() => run('run')}
-              >
-                <Play size={15} />
-                Run
-              </button>
-              <button
-                className="primary"
-                disabled={busy || !src || !enabled(lang)}
-                onClick={() => run('submit')}
-              >
-                <Send size={15} />
-                {busy ? 'Working…' : 'Submit'}
-              </button>
-            </div>
             {result && result.action !== 'review' && (
               <>
                 <h4 ref={output} role="status">
@@ -767,9 +855,33 @@ export default function Lab() {
                       ' passed'
                     : 'Output'}
                 </h4>
-                <pre>{result.error || result.stdout || '(empty)'}</pre>
+                <pre>
+                  {result.failed
+                    ? result.actual || '(empty)'
+                    : result.error || result.stdout || '(empty)'}
+                </pre>
+                {result.submission_id && (
+                  <small>
+                    Saved in Attempts and Ask my coach · #
+                    {result.submission_id.slice(-8)}
+                  </small>
+                )}
                 {result.failed && (
                   <div className="example">
+                    <div className="row">
+                      <button
+                        className="outline"
+                        onClick={() => bench.current?.selectFailure()}
+                      >
+                        Load failing input
+                      </button>
+                      <button
+                        className="primary"
+                        onClick={() => bench.current?.saveFailure()}
+                      >
+                        Save failing case
+                      </button>
+                    </div>
                     <strong>Case {result.failed} · input</strong>
                     <pre>{result.failed_input}</pre>
                     <p>

@@ -274,7 +274,7 @@ with TemporaryDirectory() as tmp:
             )
             assert p.locator(".editor pre").last.inner_text().strip() == "2"
             click("Submit")
-            p.get_by_text("Accepted · 4/4 passed").wait_for()
+            p.get_by_text("Accepted · 8/8 passed").wait_for()
             assert not p.get_by_text("Check your return statement", exact=False).count()
             shot("cpp")
             p.locator("dialog").get_by_text("Review solution", exact=True).click()

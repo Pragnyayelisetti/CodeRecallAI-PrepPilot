@@ -12,7 +12,7 @@ import {
 } from './logic.mjs'
 import Dictation from './Dictation'
 
-function Sudoku({ finish, storage }) {
+function Sudoku({ tier, finish, storage }) {
   const [p, set] = useState(() => {
     try {
       let saved = JSON.parse(localStorage.getItem(storage))
@@ -23,7 +23,7 @@ function Sudoku({ finish, storage }) {
       )
         return saved
     } catch {}
-    return sudoku()
+    return sudoku(['Easy', 'Medium', 'Hard'][tier])
   })
   const [cell, select] = useState(() => p.grid.indexOf(0)),
     [history, record] = useState([]),
@@ -196,11 +196,11 @@ function Sudoku({ finish, storage }) {
   )
 }
 
-function Nim({ finish }) {
+function Nim({ tier, finish }) {
   const [heap, set] = useState(nimStart),
     [index, select] = useState(0),
     [take, amount] = useState(1),
-    [hard, level] = useState(false),
+    [hard, level] = useState(tier === 2),
     [log, record] = useState([]),
     [hint, help] = useState(false)
   function play() {
@@ -215,7 +215,7 @@ function Nim({ finish }) {
             ? 'Try again without the coach.'
             : 'Look for a zero XOR after each move.'),
       )
-    let [i, k] = nimMove(a, hard || Math.random() < 0.45)
+    let [i, k] = nimMove(a, hard || Math.random() < 0.45 + tier * 0.2)
     a[i] -= k
     const line =
       'You removed ' +
@@ -434,7 +434,7 @@ const listen = [
     'The email is unconditional. A call needs an outage.',
   ],
 ]
-function Dialogue({ kind, finish }) {
+function Dialogue({ tier, kind, finish }) {
   const audio = kind === 'listen'
   const [deck] = useState(() =>
     shuffle(audio ? listen : brief)
@@ -446,7 +446,10 @@ function Dialogue({ kind, finish }) {
           correct,
           why,
           script: audio ? row[0] : '',
-          choices: shuffle([correct, d1, d2]),
+          choices: shuffle([
+            correct,
+            ...shuffle([d1, d2]).slice(0, tier === 0 ? 1 : 2),
+          ]),
         }
       }),
   )
@@ -461,7 +464,7 @@ function Dialogue({ kind, finish }) {
     try {
       const voice = new SpeechSynthesisUtterance(q.script)
       voice.lang = 'en-IN'
-      voice.rate = 0.92
+      voice.rate = [0.9, 1, 1.15][tier]
       voice.onerror = () => reveal(true)
       window.speechSynthesis.cancel()
       window.speechSynthesis.speak(voice)
@@ -564,18 +567,19 @@ const prompts = [
     'Our team disagreed on whether to add another dashboard. I asked two students to find their next problem. Both missed the existing button, so I moved it above the list. They then found the problem on their first try.',
   ],
 ]
-function Pitch({ finish }) {
+function Pitch({ tier, finish }) {
+  const seconds = [75, 60, 45][tier]
   const [prompt] = useState(() => shuffle(prompts)[0])
   const [text, write] = useState(''),
     [start, begin] = useState(0),
-    [left, clock] = useState(60),
+    [left, clock] = useState(seconds),
     [report, show] = useState(false)
   useEffect(() => {
     if (!start || report) return
     const t = setInterval(() => {
       const remaining = Math.max(
         0,
-        60 - Math.floor((Date.now() - start) / 1000),
+        seconds - Math.floor((Date.now() - start) / 1000),
       )
       clock(remaining)
       if (!remaining) clearInterval(t)
@@ -609,14 +613,14 @@ function Pitch({ finish }) {
   return (
     <div className="stack">
       <span className="eyebrow">Speaking practice · {count} words</span>
-      <h2>{prompt[0]}</h2>
+      <h2>{prompt[0].replace('60', seconds)}</h2>
       <p>{prompt[1]}</p>
       <div className="between">
         <button
           className="outline"
           disabled={report}
           onClick={() => {
-            clock(60)
+            clock(seconds)
             begin(Date.now())
           }}
         >
@@ -656,7 +660,7 @@ function Pitch({ finish }) {
               className="outline"
               onClick={() => {
                 begin(0)
-                clock(60)
+                clock(seconds)
                 show(false)
               }}
             >
@@ -690,6 +694,9 @@ function Pitch({ finish }) {
 
 export default function Social({ kind, title, back }) {
   const { user, refresh, notify, data } = usePrep()
+  const [tier] = useState(
+    () => data.adaptive.gameLevels[kind] ?? data.adaptive.index,
+  )
   const [result, end] = useState(),
     [round, restart] = useState(0)
   const saving = useRef(false)
@@ -732,13 +739,17 @@ export default function Social({ kind, title, back }) {
       ) : (
         <div key={round}>
           {kind === 'sudoku' ? (
-            <Sudoku finish={finish} storage={'sudoku.v1.' + user.id} />
+            <Sudoku
+              tier={tier}
+              finish={finish}
+              storage={'sudoku.v1.' + user.id}
+            />
           ) : kind === 'nim' ? (
-            <Nim finish={finish} />
+            <Nim tier={tier} finish={finish} />
           ) : kind === 'pitch' ? (
-            <Pitch finish={finish} />
+            <Pitch tier={tier} finish={finish} />
           ) : (
-            <Dialogue kind={kind} finish={finish} />
+            <Dialogue tier={tier} kind={kind} finish={finish} />
           )}
         </div>
       )}

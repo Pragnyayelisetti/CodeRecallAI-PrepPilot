@@ -223,7 +223,11 @@ def test_real_js_submission_and_recommendation():
     assert home(h)["plan"][0]["topic"] == "Hashing"
     code = 'readline();let s=new Set(),ans=-1;for(let v of readline().split(" ")){trace(v);if(s.has(v)){ans=v;break}s.add(v)}print(ans)'
     r = post(h, "run", **run, code=code).json()
-    assert r["accepted"] and r["passed"] == 4 and r["frames"] == ["5", "2", "8", "2"]
+    assert (
+        r["accepted"]
+        and r["passed"] == r["count"] >= 8
+        and r["frames"] == ["5", "2", "8", "2"]
+    )
     d = home(h)
     assert d["mastery"][0]["rate"] == 50 and d["total"] == 2 and d["streak"] == 1
     subs = client.get("/api/submissions", headers=h).json()
