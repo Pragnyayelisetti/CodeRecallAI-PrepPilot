@@ -195,7 +195,8 @@ def test_zero_retrieval_returns_no_context_response(test_db_session):
     assert data["has_relevant_context"] is False
     assert data["retrieval_count"] == 0
     assert len(data["sources"]) == 0
-    assert "couldn't find sufficiently relevant submissions" in data["answer"]
+    assert data["intent_category"] == "OUT_OF_SCOPE"
+    assert "study questions" in data["answer"]
 
 
 def test_sources_returned_match_retrieved_submissions(test_db_session):
@@ -370,12 +371,12 @@ def test_missing_llm_config_and_service_failure_handled_safely(test_db_session):
     # Test with unconfigured provider (missing API key)
     missing_key_service = LLMService(provider="gemini", api_key="")
     with pytest.raises(Exception) as exc_info:
-        execute_rag_pipeline(user_id=user.id, query="test_cfg", top_k=5, db=db, llm_service=missing_key_service)
+        execute_rag_pipeline(user_id=user.id, query="Review my submission 8888", top_k=5, db=db, llm_service=missing_key_service)
     assert "Knowledge Chat requires a configured LLM API key." in str(exc_info.value)
 
     # Test with mock provider (for offline testing)
     mock_service = LLMService(provider="mock", api_key="")
-    res = execute_rag_pipeline(user_id=user.id, query="test_cfg", top_k=5, db=db, llm_service=mock_service)
+    res = execute_rag_pipeline(user_id=user.id, query="Review my submission 8888", top_k=5, db=db, llm_service=mock_service)
     assert res["has_relevant_context"] is True
     assert "Config Failure Test Problem" in res["answer"]
 

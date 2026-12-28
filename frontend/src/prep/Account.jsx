@@ -157,11 +157,16 @@ export function Progress({ compact = false }) {
               {
                 new Set(
                   stats.activity
-                    .filter((a) => a.kind === 'game' && a.score >= 80)
+                    .filter(
+                      (a) =>
+                        a.kind === 'game' &&
+                        a.item !== 'trace' &&
+                        a.score >= 80,
+                    )
                     .map((a) => a.item),
                 ).size
               }{' '}
-              / 11
+              / 13
             </span>
           </div>
           {!compact && stats.topics.length > 0 && (

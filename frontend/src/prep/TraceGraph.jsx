@@ -1,8 +1,16 @@
 // Visualise the actual sample. Array positions always use zero-based indices.
-function NetworkDiagram({ frame }) {
+function NetworkDiagram({ frame, algorithm }) {
   const [n, ...edges] = frame.values,
     weighted = frame.chart === 'weighted',
     links = []
+  const undirected = [
+    'Kruskal MST',
+    'Prim MST',
+    'Union find',
+    'Bipartite check',
+    'Tarjan bridges',
+    'Euler circuit criterion',
+  ].includes(algorithm)
   const points = Array.from({ length: n }, (_, i) => [
     165 + 122 * Math.cos((i * 2 * Math.PI) / n - 1.57),
     111 + 85 * Math.sin((i * 2 * Math.PI) / n - 1.57),
@@ -41,7 +49,7 @@ function NetworkDiagram({ frame }) {
               y2={d - 18 * Math.sin(angle)}
               stroke="#807aa4"
               strokeWidth="2"
-              markerEnd="url(#toNode)"
+              markerEnd={undirected ? undefined : 'url(#toNode)'}
             />
             {weighted && (
               <text
@@ -67,7 +75,7 @@ function NetworkDiagram({ frame }) {
     </svg>
   )
 }
-function Nodes({ frame, tree }) {
+function Nodes({ frame, tree, parents }) {
   const a = frame.values
   const coords = a.map((_, i) => {
     if (tree) {
@@ -78,9 +86,11 @@ function Nodes({ frame, tree }) {
     const angle = (i * 2 * Math.PI) / a.length - Math.PI / 2
     return [162 + 115 * Math.cos(angle), 99 + 77 * Math.sin(angle)]
   })
-  const lines = tree
-    ? a.slice(1).map((_, j) => [j >> 1, j + 1])
-    : a.map((v, i) => [i, v]).filter(([, v]) => v >= 0)
+  const lines = parents
+    ? a.slice(1).map((v, i) => [v, i + 1])
+    : tree
+      ? a.slice(1).map((_, j) => [j >> 1, j + 1])
+      : a.map((v, i) => [i, v]).filter(([, v]) => v >= 0 && v < a.length)
   return (
     <svg
       className="traceNodes"
@@ -109,6 +119,18 @@ function Nodes({ frame, tree }) {
         const [x, y] = coords[i],
           [u, v] = coords[j],
           angle = Math.atan2(v - y, u - x)
+        if (i === j)
+          return (
+            <circle
+              key={i}
+              cx={x + (x < 162 ? 16 : -16)}
+              cy={y}
+              r={11}
+              stroke="#807aa4"
+              strokeWidth={2}
+              fill="none"
+            />
+          )
         return (
           <line
             key={i + '-' + j}
@@ -137,7 +159,7 @@ function Nodes({ frame, tree }) {
               i={i}
             </text>
           )}
-          {!tree && a[i] === -1 && (
+          {!tree && !parents && a[i] === -1 && (
             <text y="30" className="sub" textAnchor="middle">
               end
             </text>
@@ -147,18 +169,77 @@ function Nodes({ frame, tree }) {
     </svg>
   )
 }
-export default function TraceGraph({ frame: s, topic }) {
-  if (s.chart && s.chart !== 'bars') return <NetworkDiagram frame={s} />
+export default function TraceGraph({ frame: s, topic, algorithm }) {
+  const parents = [
+    'Depth propagation',
+    'Subtree pair counting',
+    'Edge cut contributions',
+  ].includes(algorithm)
+  if (algorithm === 'Edmonds Karp maximum flow') s = { ...s, chart: 'weighted' }
+  if (algorithm === 'Euler circuit criterion') s = { ...s, chart: 'edges' }
+  if (algorithm === 'Bipartite matching') {
+    const [m, ...e] = s.values
+    return (
+      <svg
+        className="traceNodes"
+        viewBox={'0 0 300 ' + m * 53}
+        role="img"
+        aria-label="Mentor to student choices"
+      >
+        {e.map((u, i) =>
+          i % 2 ? null : (
+            <line
+              key={i}
+              x1={55}
+              x2={245}
+              y1={26 + 53 * u}
+              y2={26 + 53 * e[i + 1]}
+              stroke="#adaacc"
+              strokeWidth={2}
+            />
+          ),
+        )}
+        {Array.from({ length: 2 * m }, (_, i) => (
+          <g
+            key={i}
+            transform={
+              'translate(' +
+              (i < m ? 55 : 245) +
+              ',' +
+              (26 + (i % m) * 53) +
+              ')'
+            }
+          >
+            <circle r="18" fill={s.at.includes(i) ? '#5440da' : '#ebeaff'} />
+            <text
+              y="5"
+              fill={s.at.includes(i) ? 'white' : '#241f45'}
+              textAnchor="middle"
+            >
+              {(i < m ? 'M' : 'S') + (i % m)}
+            </text>
+          </g>
+        ))}
+      </svg>
+    )
+  }
+  if (s.chart && s.chart !== 'bars')
+    return <NetworkDiagram frame={s} algorithm={algorithm} />
   if (!s.chart && ['Graphs', 'Trees', 'Linked Lists'].includes(topic))
     return (
       <div>
         <small>
-          {topic === 'Trees'
-            ? 'Node values · indices below'
-            : 'Index links · follow the arrows'}{' '}
+          {parents
+            ? 'Parent to child'
+            : topic === 'Trees'
+              ? 'Node values · indices below'
+              : 'Index links · follow the arrows'}{' '}
           · violet marks the current step
         </small>
-        <Nodes tree={topic === 'Trees'} frame={s} />
+        <Nodes
+          tree={parents ? 'Parent to child' : topic === 'Trees'}
+          frame={s}
+        />
       </div>
     )
   if (topic === 'Bit Manipulation') {
@@ -177,25 +258,34 @@ export default function TraceGraph({ frame: s, topic }) {
       </div>
     )
   }
+  const max = Math.max(1, ...s.values.map(Math.abs)),
+    negative = s.values.some((v) => v < 0)
   return (
-    <>
-      <small>Sample sequence · active positions in violet</small>
-      <div className="histogram">
-        {s.values.map((x, i) => (
-          <div key={i} className={s.at.includes(i) ? 'lit' : ''}>
-            <strong>{x}</strong>
-            <i
-              style={{
-                height:
-                  10 +
-                  (68 * Math.abs(x)) / Math.max(1, ...s.values.map(Math.abs)) +
-                  'px',
-              }}
-            />
+    <div className="barStage">
+      <div className="signedBars">
+        {s.values.map((v, i) => (
+          <div key={i} className={s.at.includes(i) ? 'currentBar' : ''}>
+            <b>{v}</b>
+            <div className="barSpace">
+              <span style={{ bottom: negative ? '50%' : 0 }} />
+              <i
+                style={{
+                  height:
+                    Math.max(1, (Math.abs(v) / max) * (negative ? 48 : 96)) +
+                    '%',
+                  ...(v < 0
+                    ? { top: '50%', borderRadius: '0 0 5px 5px' }
+                    : { bottom: negative ? '50%' : 0 }),
+                }}
+              />
+            </div>
             <small>{i}</small>
           </div>
         ))}
       </div>
-    </>
+      <small>
+        Index · {s.at.length ? 'Active ' + s.at.join(', ') : 'Final result'}
+      </small>
+    </div>
   )
 }

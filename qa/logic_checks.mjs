@@ -41,3 +41,28 @@ for (let i = 0; i < 100; i++) {
   assert(a ^ b ^ c)
 }
 console.log('75 unique Sudoku boards and 1,000 Nim positions verified.')
+
+// Independent 0/1 knapsack recurrence checks the subset solver.
+import {workload,patches,incidents} from '../frontend/src/prep/scenarios.mjs'
+assert(patches.length>=3 && incidents.length>=3)
+for(const [, ,lines,num,fixes] of patches){
+  assert(num>=1 && num<=lines.length)
+  assert.equal(new Set(fixes).size,3)
+}
+for(const incident of incidents){
+  for(const decision of incident.slice(5)){
+    assert.equal(decision.length,5)
+    assert.equal(new Set(decision.slice(1,4)).size,3)
+  }
+}
+for(let i=0;i<100;i++){
+ const {items,limit,score,best}=workload()
+ const optimum=Array(limit+1).fill(0)
+ for(const {cost,hits,ms} of items){
+   for(let j=limit;j>=cost;j--)optimum[j]=Math.max(optimum[j],optimum[j-cost]+hits*ms)
+ }
+ assert.equal(best.saved,optimum[limit])
+ assert(best.cost<=limit)
+ assert.deepEqual(score(best.ids),{cost:best.cost,saved:best.saved})
+}
+console.log('Simulation decks and 100 random cache plans passed.')

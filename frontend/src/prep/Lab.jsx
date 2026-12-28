@@ -1,8 +1,7 @@
 import { useRef, useEffect } from 'react'
 import MyProblems from './MyProblems'
 import { createCompiler } from './localCpp'
-import TraceGraph from './TraceGraph'
-import CodeQuiz from './CodeQuiz'
+import { SolutionReview, Success } from './SolutionReview'
 import { useState, lazy, Suspense } from 'react'
 import {
   ArrowLeft,
@@ -24,7 +23,6 @@ import {
   Calculator,
   Route,
   ChartNoAxesColumn,
-  Copy,
   Shuffle,
   ChevronRight,
   Lightbulb,
@@ -54,10 +52,9 @@ const levels = ['Easy', 'Medium', 'Hard']
 import {
   Play,
   Send,
-  Gamepad2,
+  ChartNoAxesCombined,
   RotateCcw,
   ArrowRight,
-  Check,
 } from 'lucide-react'
 import { post, usePrep, Title, message } from './shared'
 const starters = {
@@ -83,269 +80,6 @@ const starters = {
   Scala:
     'object Main extends App {\n val n=scala.io.StdIn.readInt()\n val a=scala.io.StdIn.readLine().split(" ").map(_.toInt)\n println(0)\n}',
 }
-function Replay({ values }) {
-  const [i, set] = useState(0),
-    [guess, write] = useState(''),
-    [miss, show] = useState(false)
-  const step = values[i]
-  return (
-    <div className="example stack">
-      <h4>Your program · Trace replay</h4>
-      <p>
-        {values.slice(0, i).join(' → ') || 'Predict the first recorded value.'}
-      </p>
-      {step !== undefined ? (
-        <form
-          className="form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (guess === step) {
-              set(i + 1)
-              write('')
-              show(false)
-            } else show(true)
-          }}
-        >
-          <label>
-            Value at trace {i + 1} of {values.length}
-            <input value={guess} onChange={(e) => write(e.target.value)} />
-          </label>
-          {miss && (
-            <small>Actual value was {step}. Try entering that value.</small>
-          )}
-          <div className="between">
-            <button
-              className="link"
-              type="button"
-              onClick={() => {
-                set(i + 1)
-                write('')
-                show(false)
-              }}
-            >
-              Reveal
-            </button>
-            <button className="outline">Predict</button>
-          </div>
-        </form>
-      ) : (
-        <small>
-          Trace complete. Compare the sequence to the reference strategy.
-        </small>
-      )}
-    </div>
-  )
-}
-function Walk({ task: t, result: r, code, language }) {
-  const { refresh, notify } = usePrep(),
-    [step, set] = useState(0),
-    [guess, write] = useState(''),
-    [hint, show] = useState(''),
-    [miss, mark] = useState(0),
-    [last, explain] = useState(null)
-  const [revealed, reveal] = useState(false),
-    [skipped, skip] = useState(false)
-  const solution = useRef(null)
-  useEffect(() => {
-    if (revealed)
-      solution.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-  }, [revealed])
-  const steps = r.steps,
-    s = steps[step]
-  async function check(e) {
-    e.preventDefault()
-    if (!guess.trim() || Number(guess) !== Number(s.state)) {
-      mark(miss + 1)
-      show('Try again. ' + s.reason)
-      return
-    }
-    explain(null)
-    write('')
-    set(step + 1)
-    show('')
-    if (!skipped && step === steps.length - 1) {
-      try {
-        await post('game', {
-          name: 'trace',
-          score: Math.max(10, 100 - miss * 10),
-        })
-        await refresh()
-      } catch (e) {
-        notify(message(e))
-      }
-    }
-  }
-  return (
-    <section
-      id="quest"
-      ref={(node) => {
-        if (node && !node.dataset.seen) {
-          node.dataset.seen = 'yes'
-          node.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }
-      }}
-      className="panel article"
-    >
-      <div className="between">
-        <h3>Algorithm quest</h3>
-        <span className="tag">
-          {s ? 'Step ' + (step + 1) + ' / ' + steps.length : 'Complete'}
-        </span>
-      </div>
-      {r.error && <div className="warn">{r.error}</div>}
-      {r.stdout != null && (
-        <p>
-          Your sample output was <b>{r.stdout.trim() || '(empty)'}</b>. The
-          sample expects <b>{t.expected}</b>.
-        </p>
-      )}
-      {r.frames?.length > 0 ? (
-        <Replay values={r.frames} />
-      ) : (
-        <small>
-          Add trace(value) in JavaScript or print lines starting with TRACE: in
-          other languages. Submit to replay up to 40 values from your sample
-          run.
-        </small>
-      )}
-
-      {r.loops.map(([i, line]) => (
-        <pre key={i}>
-          {i} {line}
-        </pre>
-      ))}
-      <p>{r.tip}</p>
-      <div className="example">
-        <strong>Reference strategy · {t.topic}</strong>
-        <p>{r.method}</p>
-        <small>{r.cost}</small>
-      </div>
-      {s ? (
-        <form className="form" onSubmit={check}>
-          <div className="graphSteps">
-            <TraceGraph frame={s} topic={t.topic} />
-            <progress
-              aria-label="Walkthrough progress"
-              value={step + 1}
-              max={steps.length}
-            />
-            <div className="trail">
-              {steps.slice(0, step).map((q, i) => (
-                <span key={i}>{q.state}</span>
-              ))}
-              <span>?</span>
-            </div>
-          </div>
-          {last && <small>Previous step · {last}</small>}
-          <label>
-            {s.reason}
-            <input
-              type="number"
-              required
-              placeholder="Your prediction"
-              value={guess}
-              onChange={(e) => write(e.target.value)}
-            />
-          </label>
-          {hint && (
-            <small>
-              Check your prediction. The correct value is {s.state}.
-            </small>
-          )}
-          <button className="primary">
-            Check move <ArrowRight size={16} />
-          </button>
-          <button
-            type="button"
-            className="outline"
-            onClick={() => {
-              skip(true)
-              explain(s.state)
-              show('')
-              write('')
-              set(step + 1)
-            }}
-          >
-            Reveal step and continue
-          </button>
-        </form>
-      ) : (
-        <>
-          <div className="callout">
-            <Check size={18} />
-            You finished the reference run. Final answer {t.expected} ·{' '}
-            {skipped
-              ? 'Guided replay'
-              : Math.max(10, 100 - miss * 10) + ' points'}
-          </div>
-          <div className="trail">
-            {steps.map((q, i) => (
-              <span key={i}>{q.state}</span>
-            ))}
-          </div>
-          <div className="row">
-            <button
-              className="outline"
-              onClick={() => {
-                set(0)
-                skip(true)
-                reveal(false)
-                write('')
-                show('')
-                explain(null)
-              }}
-            >
-              Replay steps
-            </button>
-            <button className="primary" onClick={() => reveal(!revealed)}>
-              {revealed
-                ? 'Hide solution'
-                : 'Show ' + r.reference_language + ' solution'}
-            </button>
-          </div>
-          {revealed && (
-            <>
-              <div
-                ref={solution}
-                className="between"
-                style={{ scrollMarginTop: '90px' }}
-              >
-                <h3>{r.reference_language} solution</h3>
-                <button
-                  type="button"
-                  className="outline"
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(r.reference)
-                      notify('Solution copied. Your draft is unchanged.')
-                    } catch {
-                      notify(
-                        'Select the reference code and use your keyboard to copy it.',
-                      )
-                    }
-                  }}
-                >
-                  <Copy size={15} /> Copy code
-                </button>
-              </div>
-              <small>
-                {t.algorithm} · {r.cost}. Your draft stays in the editor.
-              </small>
-              <Suspense fallback={<p>Loading code…</p>}>
-                <SourceEditor
-                  language={r.reference_language}
-                  value={r.reference}
-                  example
-                />
-              </Suspense>
-            </>
-          )}
-        </>
-      )}
-      <CodeQuiz topic={t.id} code={code} language={language} />
-    </section>
-  )
-}
 export default function Lab() {
   const { user, item, data: d, notify, refresh, go } = usePrep()
   const output = useRef(null)
@@ -360,13 +94,16 @@ export default function Lab() {
       (d.topics.includes(a.topic) ? d.topics.indexOf(a.topic) : 99) -
       (d.topics.includes(b.topic) ? d.topics.indexOf(b.topic) : 99),
   )
-  const [screen, screenSet] = useState(item ? 'solve' : 'topics'),
+  const [screen, screenSet] = useState(
+      item?.practice?.mode === 'manual' ? 'intake' : item ? 'solve' : 'topics',
+    ),
     [topic, topicSet] = useState(''),
     [level, filter] = useState('All'),
     [query, search] = useState(''),
     [order, sort] = useState('Easy first')
   const [task, choose] = useState(
-      tasks.find((x) => x.id === item) ||
+      (item?.practice?.cases?.length ? item.practice : null) ||
+        tasks.find((x) => x.id === item) ||
         tasks.find((x) => x.topic === item) ||
         tasks[0],
     ),
@@ -388,6 +125,7 @@ export default function Lab() {
     [stdin, input] = useState(sample(task)),
     [busy, wait] = useState(false),
     [result, set] = useState(null),
+    [win, celebrate] = useState(false),
     [walk, view] = useState(false)
   useEffect(() => {
     if (result && !walk && result.action !== 'review' && output.current) {
@@ -396,6 +134,7 @@ export default function Lab() {
     }
   }, [result, walk])
   function change(t, l) {
+    celebrate(false)
     choose(t)
     language(l)
     sessionStorage.setItem(user.id + '|labLanguage', l)
@@ -411,6 +150,7 @@ export default function Lab() {
     view(false)
   }
   async function run(action) {
+    celebrate(false)
     wait(true)
     view(false)
     try {
@@ -424,20 +164,21 @@ export default function Lab() {
               action,
               stdin,
               report,
+              task.fromProfile ? task.cases : undefined,
             )
           : undefined
       let r = await post('run', {
         local_outputs,
         action,
-        topic: task.id,
+        topic: task.fromProfile ? 'public-examples' : task.id,
+        examples: task.fromProfile ? task.cases : undefined,
         code: src,
         stdin,
         language: lang,
       })
       set({ ...r, action })
-      view(
-        action === 'review' || (action === 'submit' && r.possible_improvement),
-      )
+      view(action === 'review')
+      celebrate(action === 'submit' && !!r.accepted)
       if (action === 'submit') await refresh()
     } catch (e) {
       if (local)
@@ -505,6 +246,21 @@ export default function Lab() {
       (a, b) =>
         (order === 'Easy first' ? 1 : -1) *
         (levels.indexOf(a.level) - levels.indexOf(b.level)),
+    )
+  const upcoming = tasks.find(
+    (x) => x.topic === task.topic && x.id !== task.id && !x.solved,
+  )
+  if (screen === 'intake')
+    return (
+      <MyProblems
+        seed={item.practice}
+        back={() =>
+          item.practice.cases.length
+            ? screenSet('solve')
+            : go('friends', { back: item.back })
+        }
+        solve={openDrill}
+      />
     )
   if (screen === 'personal')
     return <MyProblems back={() => screenSet('topics')} solve={openDrill} />
@@ -734,7 +490,8 @@ export default function Lab() {
         disabled={busy}
         className="link crumb"
         onClick={() => {
-          if (task.personal) {
+          if (task.fromProfile) go('friends', { back: item.back })
+          else if (task.personal) {
             screenSet('personal')
             window.scrollTo(0, 0)
           } else if (topic === task.topic || topic === 'All problems') {
@@ -744,11 +501,13 @@ export default function Lab() {
         }}
       >
         <ArrowLeft size={15} />
-        {task.personal
-          ? 'My problems'
-          : topic === 'All problems'
-            ? topic
-            : task.topic + ' problems'}
+        {task.fromProfile
+          ? 'Back to public profile'
+          : task.personal
+            ? 'My problems'
+            : topic === 'All problems'
+              ? topic
+              : task.topic + ' problems'}
       </button>
       <div className="lab">
         <div className="stack">
@@ -783,11 +542,31 @@ export default function Lab() {
             </p>
             {task.personal ? (
               <>
-                <small>
-                  Adjust the starter to your input format. Submit checks your
-                  own cases without adding graded activity. Reference solutions
-                  are available for catalogue problems.
-                </small>
+                {task.fromProfile ? (
+                  <>
+                    <div className="callout">
+                      Local practice ·{' '}
+                      {task.mode === 'curated'
+                        ? 'Adapted input format'
+                        : 'Public examples'}{' '}
+                      · Submit checks these examples only. No external
+                      submission or official score.
+                    </div>
+                    <button
+                      className="outline"
+                      disabled={busy}
+                      onClick={() => screenSet('intake')}
+                    >
+                      Edit examples and save a copy
+                    </button>
+                  </>
+                ) : (
+                  <small>
+                    Adjust the starter to your input format. Submit checks your
+                    own cases without adding graded activity. Reference
+                    solutions are available for catalogue problems.
+                  </small>
+                )}
                 {task.cases.map((c, i) => (
                   <details key={i} open={i === 0}>
                     <summary>Case {i + 1}</summary>
@@ -830,14 +609,38 @@ export default function Lab() {
                     else run('review')
                   }}
                 >
-                  <Gamepad2 size={17} />
-                  {walk ? 'Close quest' : 'Play solution walkthrough'}
+                  <ChartNoAxesCombined size={17} />
+                  Solution analysis
                 </button>
               </>
             )}
           </section>
-          {walk && result && result.reference_language === lang && (
-            <Walk task={task} result={result} code={src} language={lang} />
+          {win && result?.accepted && (
+            <Success
+              task={task}
+              result={result}
+              close={() => celebrate(false)}
+              review={() => {
+                celebrate(false)
+                view(true)
+              }}
+              next={
+                !task.personal && upcoming
+                  ? () => {
+                      change(upcoming, lang)
+                      window.scrollTo(0, 0)
+                    }
+                  : null
+              }
+            />
+          )}
+          {walk && result?.reference_language === lang && (
+            <SolutionReview
+              task={task}
+              result={result}
+              code={src}
+              close={() => view(false)}
+            />
           )}
         </div>
         <section className="panel editor">
@@ -878,7 +681,7 @@ export default function Lab() {
               {lang === 'JavaScript'
                 ? 'Use trace(value) to record a variable.'
                 : 'Print TRACE: followed by a value on its own line.'}{' '}
-              {!task.personal && 'Submit to play back your steps.'}
+              {!task.personal && 'Submit to inspect your trace.'}
             </small>
             <label>
               Standard input
@@ -925,7 +728,7 @@ export default function Lab() {
                   ? 'Docker or '
                   : ''}
                 Judge0 in backend/.env to run {lang}. You can still write code
-                and play the walkthrough.
+                and inspect the reference analysis.
               </div>
             )}
             <div className="row">
@@ -952,7 +755,9 @@ export default function Lab() {
                   {result.count
                     ? (result.accepted
                         ? task.personal
-                          ? 'Personal checks passed'
+                          ? task.fromProfile
+                            ? 'Examples passed'
+                            : 'Personal checks passed'
                           : 'Accepted'
                         : 'Stopped at first failure') +
                       ' · ' +
@@ -975,25 +780,14 @@ export default function Lab() {
                 )}
                 {!task.personal && result.count && (
                   <div className="example">
-                    <strong>Efficiency review</strong>
-                    <p>{result.tip}</p>
-                    <small>
-                      Reference · {result.cost}. This is a heuristic comparison.
-                    </small>
+                    <strong>{result.analysis.title}</strong>
+                    <p>{result.analysis.evidence}</p>
+                    <small>Reference · {result.cost}</small>
                   </div>
                 )}
                 {!task.personal && result.count && (
-                  <button
-                    className="link"
-                    onClick={() => {
-                      if (walk)
-                        document
-                          .getElementById('quest')
-                          ?.scrollIntoView({ behavior: 'smooth' })
-                      else view(true)
-                    }}
-                  >
-                    Play the reference solution <ArrowRight size={15} />
+                  <button className="link" onClick={() => view(true)}>
+                    Review solution <ArrowRight size={15} />
                   </button>
                 )}
               </>
