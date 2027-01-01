@@ -1,0 +1,72 @@
+# CodeRecall · Run 14 languages without Docker
+
+This guide applies to the CodeRecall project after you install the update. One OnlineCompiler.io Free account is enough for the whole app. Only the person running the backend needs an API key. Students sign in to CodeRecall as usual.
+
+## 1. Get the free key
+
+1. Open [OnlineCompiler.io API keys](https://api.onlinecompiler.io/compilers/api-keys/), sign in and use the **Free** plan. You can keep the default free allowance. No card is required.
+2. Create a regular server API key. If prompted for a name, use **CodeRecall**. A browser widget key will not work. For a tighter budget you can set a lower monthly quota on the key.
+3. Copy the key privately. Keep it out of screenshots, chat, GitHub, frontend code and all variables starting with `VITE_`. If a key is ever published, replace it at the provider.
+
+## 2. Windows setup
+
+1. In your original CodeRecall folder, run **Setup-Free-Compiler.cmd**. Paste only the key in the terminal and press Enter. The terminal hides your input. The tool calls the account usage endpoint and saves the settings to `backend/.env` if verification succeeds. It preserves unrelated settings.
+2. Open **Check-Compilers.cmd** and type **RUN** in capital letters. This checks each language with a built-in program, using up to 14 runs. Look for **14 of 14 server languages passed.** If some checks fail, read the first error before retrying.
+3. Open **Start-CodeRecall.cmd**, keep the terminal open and visit [CodeRecall on this computer](http://127.0.0.1:8000/). Press Ctrl+F5. Do not use the Docker launcher for this setup.
+4. In **Coding lab → Arrays → Peak traffic**, choose Python and paste the program below. Select **Run** with the sample input. You should see **11**. Select **Submit** to grade the full suite and save an attempt.
+
+~~~python
+n = int(input())
+a = list(map(int, input().split()))
+print(max(a[i] + a[i+1] for i in range(n-1)))
+~~~
+
+Try input `3` on the first line and `-8 -1 -2` on the next. The answer is **-3**.
+
+On macOS or Linux, run `python3 start.py --setup-compiler`, then `python3 start.py --check-compilers`, then `python3 start.py`. You can also enter the two settings below in the existing backend environment file and restart. Change the placeholder to the real key only in the private environment.
+
+~~~dotenv
+CODERECALL_COMPILER=onlinecompiler
+ONLINECOMPILER_API_KEY=replace_with_your_server_key
+~~~
+
+## 3. Online deployment on Render
+
+Use the full updated project in GitHub. The patch directory by itself cannot run. The bundled Render configuration serves the client and API together. Open the Render web service URL for login and Coding lab. A GitHub Pages site alone cannot run this Python backend.
+
+### Existing Render service
+
+1. Review the changes in your original project. Commit and push the updated source, package lock, `render.yaml` and `render_app.py` to the branch connected to Render. Do not commit `backend/.env`, backups, local data or a virtual environment. Check that `git ls-files backend/.env` prints nothing.
+2. Under **Render Dashboard → your web service → Environment**, add or update **ONLINECOMPILER_API_KEY** with the real server key and **CODERECALL_COMPILER** with the value **onlinecompiler**. Keep your current database, OTP and session settings. Do not paste quotes or the variable name inside the value.
+3. If this is a manually configured service, compare its **Build Command** and **Start Command** with `render.yaml`. Use the repository root as the working directory. Updating a Blueprint file alone does not configure an unrelated manual service.
+4. Choose **Save, rebuild, and deploy**. Wait until it is live. Open `/setup-check` at the end of your Render service URL. Look for **postgres** and **mongodb** both reporting **ok** and **compiler** reporting **key configured**. This checks for a configured key. Run the Python example above on the deployed site to verify execution.
+
+### First Render deployment
+
+Use **New → Blueprint** on the [Render Dashboard](https://dashboard.render.com/). Connect the project repository with the updated files on the main branch. Use the root `render.yaml`. Review the Free service plan before creating the service. This uses a native Python service and the React build. You do not need a Docker image.
+
+| Environment variable | What to enter |
+| --- | --- |
+| ONLINECOMPILER_API_KEY | The regular OnlineCompiler.io server key |
+| MONGODB_URI | The MongoDB Atlas SRV connection string for accounts and sessions. Allow the service to reach Atlas. |
+| MONGODB_DB | Your existing Atlas database name if reusing accounts. The new Blueprint defaults to coderecall_cloud. |
+| DATABASE_URL | Your Neon PostgreSQL connection string with TLS for app activity. A local SQLite file is not copied into this database. |
+| BREVO_API_KEY | The key from your Brevo account for email verification |
+| OTP_FROM_EMAIL | The sender address verified with Brevo |
+| SECRET_KEY | Generated by the Blueprint for a new service. Keep your existing value on a running service. |
+| CODERECALL_COMPILER | Set to onlinecompiler in the Blueprint |
+
+The compiler integration does not require a Groq key. Keep existing optional Gmail and AI settings if you use those features. The compiler allowance, hosting, database and mail plans have separate limits. A sleeping Free web service may take time to wake up.
+
+## How grading works
+
+- C, C++, Java, Python, JavaScript, TypeScript, Go, Rust, C#, Kotlin, PHP, Ruby, Swift and Scala use the same backend key. JavaScript uses Node.js. TypeScript uses Deno and the starter supports standard input through `require('fs').readFileSync(0, 'utf8')`. Arbitrary Node packages are not provided.
+- An active job invitation may intentionally allow only certain languages. To practise all 14 outside the invitation, use **My goals → Active plan → Personal plan only**, save and reopen Coding lab.
+- **Run** sends your source and input to OnlineCompiler.io. **Run selected** and **Submit** also send test data including expected outputs. Never put passwords or confidential material in programs or test cases. The API key stays on the backend. Run uses no saved attempt. Submit grades against the app's own cases and records the result. A service error does not count as a wrong answer.
+- A cloud key takes priority over a previous Judge0 or Docker setup. With the compiler selection set to onlinecompiler, errors and quota exhaustion will not silently switch to a paid runner. A solution review uses the existing reference system.
+- The Free account includes up to **50,000 runs per month**, **60 per minute** and **4 concurrent executions** shared by all users, including you. Every executed case counts as one run. One full 10-case submission can use 10 runs. During the first 30 days there is also a 4-hour daily runtime allowance across the account. CodeRecall requests a 3-second runtime per case and limits bursts on each server process.
+- On a busy message, wait the indicated time before retrying. A monthly limit resets at the next month boundary in UTC. For a rejected key, check its permissions and quota. For a missing key, save it on the backend that actually serves the app and restart it. An empty local key field cannot configure Render.
+
+[Compiler pricing](https://onlinecompiler.io/pricing) · [Live compiler list](https://api.onlinecompiler.io/api/compilers/) · [Render environment variables](https://render.com/docs/configure-environment-variables)
+
+The build was checked with the public compiler list, automated API simulations, a Chromium browser and a local PostgreSQL database. Your API key and hosted account are required to verify live runs and deployment.

@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from .catalog import LANGUAGES
 
 from .box import PROGRAMS
+from . import onlinecompiler as oc
 
 DOCKER = PROGRAMS
 FULL_RUNNER = "coderecall-runner:adaptive"
@@ -17,6 +18,8 @@ def full():
 
 
 def available():
+    if oc.selected():
+        return list(oc.COMPILERS) if oc.configured() else ["JavaScript"]
     if os.getenv("JUDGE0_URL"):
         return list(LANGUAGES)
     if full():
@@ -235,11 +238,13 @@ def judge(code, stdin, lang):
 
 
 def _execute(code, stdin, lang):
+    if oc.selected() and (oc.configured() or lang != "JavaScript"):
+        return oc.run(code, stdin, lang)
     if lang == "JavaScript":
         return javascript(code, stdin)
     if lang not in available():
         raise HTTPException(
-            503, "Enable the Docker runner or Judge0 in backend/.env for this language."
+            503, "Ask the site owner to set ONLINECOMPILER_API_KEY on the server and restart CodeRecall."
         )
     return (
         judge(code, stdin, lang)
@@ -300,7 +305,17 @@ def execute(code, stdin, lang):
     return split_trace(_execute(code, stdin, lang))
 
 
-def batch(code, inputs, lang):
+def batch(code, inputs, lang, expected=None, *, stop=True):
+    if oc.selected():
+        if not oc.configured() and lang == "JavaScript":
+            return None
+        if expected is None:
+            raise HTTPException(422, "Cloud grading needs test cases.")
+        return [
+            split_trace(row)
+            for row in oc.run_tests(code, inputs, lang, expected, stop=stop)
+        ]
+
     if not full() or os.getenv("JUDGE0_URL") or lang == "JavaScript":
         return None
     return [split_trace(r) for r in docker_many(code, inputs, lang)]

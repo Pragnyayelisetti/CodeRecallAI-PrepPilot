@@ -21,7 +21,7 @@ with TemporaryDirectory() as tmp:
         "MONGODB_DB": "coderecall_qa_" + uuid.uuid4().hex,
         "DATABASE_URL": "sqlite:///" + (Path(tmp) / "test.db").as_posix(),
         "GOOGLE_CLIENT_ID": "",
-        "JUDGE0_URL": "",
+        "ONLINECOMPILER_API_KEY": "", "CODERECALL_COMPILER": "", "JUDGE0_URL": "",
         "RUNNER_IMAGE": "",
         "ENABLE_CODE_COACH": "false",
     }

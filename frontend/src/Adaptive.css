@@ -551,3 +551,22 @@
   margin-top: 12px;
   line-height: 1.6;
 }
+
+.rc .editor details.cloudInfo {
+  background: #f4f5ff;
+  color: #363953;
+  font-size: 13px;
+  border-bottom: 1px solid #dee0f3;
+  padding: 9px 16px;
+  line-height: 1.5;
+}
+.rc .editor .cloudInfo summary {
+  font-weight: 650;
+  color: #443bac;
+  cursor: pointer;
+}
+.rc .editor .cloudInfo p {
+  margin: 6px 0;
+  color: #393e5b;
+  font-size: 13px;
+}
