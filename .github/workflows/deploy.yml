@@ -1,0 +1,78 @@
+name: Deploy CodeRecall UI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build the React app for this repository
+        working-directory: frontend
+        run: |
+          # The compiler worker and face models use literal paths outside Vite imports.
+          python3 - <<'PY'
+          from pathlib import Path
+          for file in Path('src').rglob('*'):
+              if file.suffix not in {'.js', '.jsx', '.mjs', '.ts', '.tsx'}:
+                  continue
+              original = changed = file.read_text(encoding='utf-8')
+              for quote in ("'", '"', chr(96)):
+                  changed = changed.replace(quote + '/assets/', quote + '/CodeRecallAI-PrepPilot/assets/')
+              if changed != original:
+                  file.write_text(changed, encoding='utf-8')
+          PY
+          npm run build -- --base=/CodeRecallAI-PrepPilot/
+          test -s dist/index.html
+          grep -q '/CodeRecallAI-PrepPilot/assets/' dist/index.html
+      - name: Keep the UI preview offline until a backend is configured
+        if: env.VITE_API_URL == ''
+        working-directory: frontend
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('dist/index.html')
+          html = page.read_text(encoding='utf-8')
+          policy = """<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">"""
+          note = '<div role="status" style="background:#172438;color:#f4f7ff;font:14px system-ui;padding:9px;text-align:center">UI preview only. Sign-in and online features are unavailable.</div>'
+          assert '<head>' in html and '<body>' in html
+          html = html.replace('<head>', '<head>' + policy, 1)
+          page.write_text(html.replace('<body>', '<body>' + note, 1), encoding='utf-8')
+          PY
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the frontend to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
