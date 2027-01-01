@@ -74,12 +74,14 @@ def main():
             "Created backend/.env in local mode. Verification codes appear in this terminal. Configure SMTP for real email.",
             flush=True,
         )
+    if "--setup-compiler" in sys.argv:
+        return subprocess.call([str(PYTHON), "setup_free_compiler.py"])
+    if "--check-compilers" in sys.argv:
+        return subprocess.call([str(PYTHON), "-m", "app.prep.check_compilers"])
     print(
         "Open " + URL + "   |   Keep this window open. Press Ctrl+C to stop.",
         flush=True,
     )
-    if "--check-compilers" in sys.argv:
-        return subprocess.call([str(PYTHON), "-m", "app.prep.check_compilers"])
     if "--no-browser" not in sys.argv:
         threading.Thread(target=open_browser, daemon=True).start()
     try:

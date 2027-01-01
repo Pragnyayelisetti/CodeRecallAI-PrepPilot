@@ -90,6 +90,7 @@ export default function Lab() {
   if (!compiler.current) compiler.current = createCompiler()
   useEffect(() => () => compiler.current.stop(), [])
   const [progress, report] = useState('')
+  const [cloudIssue, showIssue] = useState('')
   const enabled = (l) => d.available.includes(l) || d.localCompiler?.includes(l)
   const options = d.event?.languages.length ? d.event.languages : d.languages
   const tasks = [...d.tasks].sort(
@@ -138,6 +139,7 @@ export default function Lab() {
   }, [result, walk])
   function change(t, l) {
     celebrate(false)
+    showIssue('')
     choose(t)
     language(l)
     sessionStorage.setItem(user.id + '|labLanguage', l)
@@ -154,6 +156,7 @@ export default function Lab() {
   }
   async function run(action) {
     celebrate(false)
+    showIssue('')
     wait(true)
     view(false)
     try {
@@ -186,7 +189,8 @@ export default function Lab() {
       celebrate(action === 'submit' && !!r.accepted)
       if (action === 'submit') await refresh()
     } catch (e) {
-      if (local)
+      if (d.cloudCompiler) showIssue(message(e))
+      else if (local)
         set({ action: 'run', error: e.response ? message(e) : e.message })
       else notify(message(e))
     } finally {
@@ -196,9 +200,26 @@ export default function Lab() {
   }
   async function runChecks(cases, display) {
     const results = []
+    showIssue('')
     wait(true)
     set(null)
     try {
+      let outputsFromCloud
+      if (d.cloudCompiler && cases.length > 1) {
+        report('Running ' + cases.length + ' selected cases')
+        outputsFromCloud = []
+        for (let offset = 0; offset < cases.length; offset += 32) {
+          const batch = await post('run-selected', {
+            code: src,
+            language: lang,
+            cases: cases.slice(offset, offset + 32).map((c) => ({
+              stdin: c.stdin,
+              expected: String(c.expected ?? ''),
+            })),
+          })
+          outputsFromCloud.push(...batch)
+        }
+      }
       for (const c of cases) {
         report('Running case ' + c.label)
         const outputs = local
@@ -211,15 +232,17 @@ export default function Lab() {
               report,
             )
           : undefined
-        const r = await post('run', {
-          code: src,
-          language: lang,
-          action: 'run',
-          topic: task.fromProfile ? 'public-examples' : task.id,
-          examples: task.fromProfile ? task.cases : undefined,
-          stdin: c.stdin,
-          local_outputs: outputs,
-        })
+        const r = outputsFromCloud
+          ? outputsFromCloud[results.length]
+          : await post('run', {
+              code: src,
+              language: lang,
+              action: 'run',
+              topic: task.fromProfile ? 'public-examples' : task.id,
+              examples: task.fromProfile ? task.cases : undefined,
+              stdin: c.stdin,
+              local_outputs: outputs,
+            })
         const actual = r.error || r.stdout?.trim() || ''
         const pass = !r.error && (!c.expected || actual === c.expected.trim())
         results.push({
@@ -237,7 +260,8 @@ export default function Lab() {
         display([...results])
       }
     } catch (e) {
-      notify(message(e))
+      if (d.cloudCompiler) showIssue(message(e))
+      else notify(message(e))
     } finally {
       wait(false)
       report('')
@@ -770,11 +794,34 @@ export default function Lab() {
               </button>
             </div>
           </div>
+          {d.cloudCompiler && (
+            <details className="cloudInfo">
+              <summary>
+                OnlineCompiler.io · Code and tests run in the cloud
+              </summary>
+              <p>
+                Run sends your code and input. Submit also sends test inputs and
+                expected outputs. Use sample data without secrets. Each executed
+                case uses one shared run.
+              </p>
+              {lang === 'TypeScript' && (
+                <p>
+                  TypeScript runs on Deno. Use Deno.stdin or the starter’s
+                  readFileSync(0, "utf8") helper.
+                </p>
+              )}
+            </details>
+          )}
+          {cloudIssue && (
+            <div className="runnerSetup" role="alert">
+              {cloudIssue}
+            </div>
+          )}
           {!enabled(lang) && (
             <div className="runnerSetup">
-              To run {lang}, start Docker Desktop, stop this server and open{' '}
-              <b>Start-With-Compilers.cmd</b>. You can also configure Judge0.
-              Your draft stays in this tab.
+              To run {lang}, configure <b>ONLINECOMPILER_API_KEY</b> on the
+              server. For Windows, use Setup-Free-Compiler.cmd and restart
+              CodeRecall. Your draft stays in this tab.
             </div>
           )}
           <Suspense fallback={<div className="pad">Loading editor…</div>}>
@@ -829,12 +876,14 @@ export default function Lab() {
             {progress && (
               <div className="between" role="status">
                 <span>{progress}</span>
-                <button
-                  className="link"
-                  onClick={() => compiler.current.stop()}
-                >
-                  Cancel
-                </button>
+                {local && (
+                  <button
+                    className="link"
+                    onClick={() => compiler.current.stop()}
+                  >
+                    Cancel
+                  </button>
+                )}
               </div>
             )}
             {result && result.action !== 'review' && (

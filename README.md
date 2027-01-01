@@ -7,7 +7,7 @@ Turn a recruiting invitation or a future role into a daily practice plan. The or
 1. Install Python 3.12 (64-bit) and [MongoDB Community Server](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-windows/) as a local Windows service, or configure MongoDB Atlas. For an existing installation follow START-HERE.md in the outer update directory to keep your current settings and history.
 2. Double-click **Start-CodeRecall.cmd**. The launcher creates `backend/.venv`, installs the core dependencies on the first run and opens [the local app](http://127.0.0.1:8000/). Keep the terminal open. No Node installation is needed to use the bundled frontend.
 3. Choose **Sign up** for a new account. In local trial mode use a sample address and the six digits from the terminal. Set up your profile, password, coding handles, job preferences and permissions. The first run copies `backend/.env.example` to `backend/.env` only if the file is missing. Use **Log in → Set or reset password** with the same email for a previous OTP-only account.
-4. Stop the server with Ctrl+C before switching launchers or changing server settings. For Java, Python and other server-side compilers, start Docker Desktop in Linux container mode and use **Start-With-Compilers.cmd** instead. It builds the runner image on first use.
+4. For all 14 languages, stop the server with Ctrl+C and follow [free cloud compiler setup](FREE-COMPILER.md). Run **Setup-Free-Compiler.cmd**, **Check-Compilers.cmd** and **Start-CodeRecall.cmd** in that order. Docker is optional.
 
 From a terminal in the extracted project folder, the equivalent first command is `py -3 start.py` on Windows or `python3 start.py` on Linux/macOS. Add `--no-browser` to suppress opening a tab. See [API documentation](http://127.0.0.1:8000/docs) while the server is running.
 
@@ -95,6 +95,7 @@ References include [Google’s web server OAuth flow](https://developers.google.
 
 | Mode | Available languages | Setup |
 | --- | --- | --- |
+| OnlineCompiler.io | All 14 languages | See [Windows and Render setup](FREE-COMPILER.md). A server API key takes priority over Judge0 and Docker. |
 | Built in | JavaScript | QuickJS with readline, print, console.log and trace. No Node packages. |
 | Browser practice | C++17 and C11 | Automatic compiler download on first use. No Docker or API key required. |
 | Local containers | C++, C, Java, Python, Go, Ruby, Rust, Kotlin, Swift, Scala, C#, TypeScript and PHP | Docker Desktop and the compiler launcher, or build the image below |
@@ -188,7 +189,7 @@ The optional browser test uses a temporary local account, a sample camera image,
 
 ## Adaptive practice
 
-Use **Start-With-Compilers.cmd** for all 14 editor choices. On Windows start Docker Desktop with Linux containers and leave JUDGE0_URL blank for this setup. The first launch needs internet and disk space for the compiler image. Use **Check-Compilers.cmd** to run one known program per language. A configured remote judge receives the submitted source and input. It can use quota. An active job invitation may restrict available languages.
+See [free cloud compiler setup](FREE-COMPILER.md) for the hosted service and Render deployment. With no cloud provider configured, **Start-With-Compilers.cmd** is the optional local Docker launcher. A configured remote compiler receives the submitted source and test data. An active job invitation may restrict available languages.
 
 In **Coding lab**, Today's practice draws on your role, unfinished problems and imported or local attempts. The last 80 eligible attempts give a general level. Each topic uses up to 20 attempts. Repeated passes on one question cannot by themselves advance your level. All catalogue problems remain accessible. Select cases to run together, add an expected value for a custom test, and save a failed input for another day. Submit checks the exercise's own test suite. Run is for experiments.
 

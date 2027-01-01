@@ -19,6 +19,7 @@ from .catalog import EXERCISES, BANK, ROLES, TASKS, LANGUAGES, LESSONS, DESIGNS
 from .inbox import today, configured, TZ
 from .tutor import provider, explain
 from .runner import available, execute, review, batch
+from . import onlinecompiler as oc
 from .solutions import solution_for
 from .practice_sets import resolve, new_set
 
@@ -360,6 +361,7 @@ def home(user=Depends(get_current_user), db=Depends(get_db)):
         coursesByRole=ROLES,
         languages=list(LANGUAGES),
         available=available(),
+        cloudCompiler=oc.configured(),
         localCompiler=[name for name in ("C++", "C") if name not in available()],
         coach=provider(),
         preferences=dict(
@@ -665,8 +667,13 @@ def check_personal(req, cases):
     if not local and req.local_outputs is not None:
         raise HTTPException(422, "Use the configured runner.")
     packed = (
-        batch(req.code, [c["stdin"] for c in cases], req.language)
-        if not local
+        batch(
+            req.code,
+            [c["stdin"] for c in cases],
+            req.language,
+            [c["expected"] for c in cases],
+        )
+        if not local and req.action == "submit"
         else None
     )
     for i, case in enumerate(cases):
@@ -692,6 +699,32 @@ def check_personal(req, cases):
                 actual=actual,
             )
     return dict(**out, accepted=True, passed=len(cases), count=len(cases))
+
+
+class PreviewCase(BaseModel):
+    stdin: str = Field(max_length=4000)
+    expected: str = Field(default="", max_length=2000)
+
+
+class PreviewBatch(BaseModel):
+    language: str
+    code: str = Field(min_length=1, max_length=24000)
+    cases: list[PreviewCase] = Field(min_length=1, max_length=32)
+
+
+@router.post("/run-selected")
+def run_selected(req: PreviewBatch, user=Depends(get_current_user), db=Depends(get_db)):
+    # Explicitly ungraded. Only /run with action=submit can save a submission.
+    allow_language(user, db, req.language)
+    if not oc.configured():
+        raise HTTPException(409, "Reload the page after configuring the compiler.")
+    return batch(
+        req.code,
+        [c.stdin for c in req.cases],
+        req.language,
+        [c.expected for c in req.cases],
+        stop=False,
+    )
 
 
 @router.post("/run")
@@ -751,7 +784,11 @@ def run(req: Run, user=Depends(get_current_user), db=Depends(get_db)):
         return {**result, **output}
     passed = 0
     lines = [str(len(arr)) + "\n" + " ".join(map(str, arr)) + "\n" for arr, _ in cases]
-    packed = batch(req.code, lines, req.language) if not local else None
+    packed = (
+        batch(req.code, lines, req.language, [str(expected) for _, expected in cases])
+        if not local
+        else None
+    )
     for i, (arr, expected) in enumerate(cases):
         stdin = str(len(arr)) + "\n" + " ".join(map(str, arr)) + "\n"
         out = (

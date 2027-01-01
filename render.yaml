@@ -1,0 +1,39 @@
+# Put this file and render_app.py beside the frontend and backend folders.
+# Enter credentials only when Render prompts you to deploy the Blueprint.
+services:
+  - type: web
+    name: coderecall-preppilot
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: >-
+      python -m pip install -r backend/requirements-core.txt 'psycopg[binary]>=3.2,<4' 'SQLAlchemy>=2.0,<2.1'
+      && npm --prefix frontend ci --include=dev --no-audit --no-fund
+      && VITE_API_URL='' npm --prefix frontend run build -- --base=/
+      && test -s frontend/dist/index.html
+    startCommand: python -m uvicorn render_app:create_app --factory --app-dir backend --host 0.0.0.0 --port $PORT --workers 1 --no-access-log
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.16"
+      - key: NODE_VERSION
+        value: "24"
+      - key: PREP_ZONE
+        value: Asia/Kolkata
+      - key: CODERECALL_COMPILER
+        value: onlinecompiler
+      - key: ONLINECOMPILER_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MONGODB_DB
+        value: coderecall_cloud
+      - key: MONGODB_URI
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: OTP_FROM_EMAIL
+        sync: false
